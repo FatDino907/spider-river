@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '10';
+const VERSION = '10.1';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -83,7 +83,16 @@ function loadLv() { let s = null; try { s = JSON.parse(localStorage.getItem(LV_K
 let curLv = 0;
 const LVIMG = {};
 const LV_ART = { peaks: ['p_bg_a', 'p_bg_b', 'p_float1', 'p_float2', 'p_pillar', 'p_boulder', 'p_crystal', 'p_arena', 'p_arch', 'p_hut', 'p_goon', 'p_bot', 'p_drone', 'p_vkid', 'p_sage', 'p_dino', 'p_squirrel', 'p_fox', 'p_girl', 'sign'], seas: ['s_bg_a', 's_bg_b', 's_barrels', 's_cannon', 's_crates', 's_anchor', 's_wheel', 's_rope', 's_palm', 's_lantern', 's_ship', 's_chest', 's_chestopen', 's_map', 's_goon', 's_crab', 's_gull', 's_fisher', 's_baker', 's_kid', 's_parrot', 's_cat', 's_sailor', 'sign'], ketchikan: ['ket_bg', 'house0', 'house1', 'house2', 'house3', 'totem0', 'totem1', 'totem2', 'totem3', 'school', 'driftwood', 'tidepool', 'spruce', 'sign', 'picnic', 'eagle', 'plane'], jungle: ['jun_bg', 'arch', 'pillar', 'palm', 'tree'], multi: ['multi_a', 'multi_b', 'multi_c'], rain: ['r_bg_a', 'r_bg_b', 'r_agaric', 'r_chanterelle', 'r_puffball', 'r_lionsmane', 'r_oyster', 'r_glow', 'r_bolete', 'r_morel', 'r_bear', 'r_owl', 'r_otter', 'r_fawn', 'r_raccoon', 'r_beaver', 'r_robot', 'r_litter', 'r_smog', 'r_log', 'r_fern', 'r_skunk', 'r_boulder', 'r_berry', 'r_devil', 'r_bf_peek', 'r_bf_wave', 'r_bf_thumb', 'r_print', 'r_shelf0', 'r_shelf1', 'r_shelf2', 'r_shelf3', 'r_trunk0', 'r_trunk1', 'r_trunk2', 'r_trunk3'], xmas: ['xmas_bg', 'xhouse0', 'xhouse1', 'xhouse2', 'xhouse3', 'xtree0', 'xtree1', 'xtree2', 'xtree3', 'xlamp', 'xpresents', 'xsnowman', 'xsign', 'xsleigh'] };
-function loadLvArt(id) { for (const n of (LV_ART[id] || [])) if (!LVIMG[n]) { const i = new Image(); i.decoding = 'async'; i.src = 'img/lv/' + n + '.webp?v=' + VERSION; LVIMG[n] = i; } }
+const LVFAIL = {};
+function loadLvImg(n, tries) {
+  const i = new Image(); i.decoding = 'async'; i._dec = false; i._tries = tries;
+  i.onload = () => { if (i.decode) { i.decode().then(() => { i._dec = true; }, () => { i._dec = true; }); } else i._dec = true; };
+  i.onerror = () => { if (tries < 4) setTimeout(() => { if (LVIMG[n] === i) LVIMG[n] = loadLvImg(n, tries + 1); }, 350 * (tries + 1)); else LVFAIL[n] = 1; };
+  i.src = 'img/lv/' + n + '.webp?v=' + VERSION + (tries ? '&r=' + tries : ''); return i;
+}
+function loadLvArt(id) { for (const n of (LV_ART[id] || [])) if (!LVIMG[n]) { delete LVFAIL[n]; LVIMG[n] = loadLvImg(n, 0); } }
+function artProgress(id) { const L = LV_ART[id] || []; let d = 0; for (const n of L) { const i = LVIMG[n]; if (LVFAIL[n] || (i && i.complete && i.naturalWidth > 0 && i._dec)) d++; } return L.length ? d / L.length : 1; }
+function evictArt(keep) { for (const w of ['space', 'deep', 'dino', 'castle']) if (w !== keep) for (const n of (LV_ART[w] || [])) { const i = LVIMG[n]; if (i) { i.onload = i.onerror = null; try { i.src = ''; } catch (e) { } delete LVIMG[n]; } } }
 const LI = n => ok(LVIMG[n]) ? LVIMG[n] : null;
 
 // ---------- wardrobe / avatar (v3) ----------
@@ -893,7 +902,7 @@ function zap() {
 function endGame(win) {
   if (state !== 'play') return;
   state = win ? 'win' : 'over'; endT = 0; ptrs.clear(); keySwing = false; keyL = keyR = false;
-  if (win) { SFX.win(); for (let i = 0; i < 80; i++) FX.push({ conf: true, x: Math.random() * W, y: -Math.random() * H * 0.5, vx: (Math.random() - .5) * 60, vy: 120 + Math.random() * 160, t: 0, life: 6, col: (isX() ? ['#e3262e', '#1fa04f', '#ffd84a', '#ffffff', '#55c8ff'] : ['#ff2e5f', '#ffde3b', '#9b2cff', '#55e6ff', '#ffffff'])[i % 5], rot: Math.random() * 6 }); }
+  if (win && !isCs()) { SFX.win(); for (let i = 0; i < 80; i++) FX.push({ conf: true, x: Math.random() * W, y: -Math.random() * H * 0.5, vx: (Math.random() - .5) * 60, vy: 120 + Math.random() * 160, t: 0, life: 6, col: (isX() ? ['#e3262e', '#1fa04f', '#ffd84a', '#ffffff', '#55c8ff'] : ['#ff2e5f', '#ffde3b', '#9b2cff', '#55e6ff', '#ffffff'])[i % 5], rot: Math.random() * 6 }); }
   else SFX.over();
   musicStop(); ward.tokens += stats.tokens; ward.pages += stats.pages; saveWard();
   { const st = lvStore[LEVELS[curLv].id]; st.pages = Math.max(st.pages, stats.pages); st.best = Math.max(st.best, stats.score); if (win) st.done = 1; saveLv(); }
@@ -910,7 +919,7 @@ function startClimb(b, side) { // side -1 = left wall of building, +1 = right wa
 }
 function step(dt) {
   T += dt;
-  if (state !== 'play') { if (state === 'final' && FX.length < 240 && Math.random() < dt * 70) FX.push({ conf: true, x: Math.random() * W, y: -10, vx: (Math.random() - .5) * 60, vy: 100 + Math.random() * 140, t: 0, life: 7, col: FWC[(Math.random() * 6) | 0], rot: Math.random() * 6 }); for (const f of FX) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.rot !== undefined) f.rot += dt * 3; } FX = FX.filter(f => f.t < f.life); for (const t of TXT) t.t += dt; TXT = TXT.filter(t => t.t < 1.4); return; }
+  if (state !== 'play') { if (state === 'final' && FX.length < 70 && Math.random() < dt * 40) FX.push({ conf: true, x: Math.random() * W, y: -10, vx: (Math.random() - .5) * 60, vy: 100 + Math.random() * 140, t: 0, life: 7, col: FWC[(Math.random() * 6) | 0], rot: Math.random() * 6 }); let n = 0; for (let k = 0; k < FX.length; k++) { const f = FX[k]; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.rot !== undefined) f.rot += dt * 3; if (f.t < f.life) FX[n++] = f; } FX.length = n; n = 0; for (let k = 0; k < TXT.length; k++) { const t = TXT[k]; t.t += dt; if (t.t < 1.4) TXT[n++] = t; } TXT.length = n; return; }
   hintT -= dt; P.inv -= dt; P.webCD -= dt; P.zapCD -= dt; P.punch -= dt; P.coyote -= dt; input.jumpQ -= dt; P.jumpHoldT += dt;
   if (P.flip) { P.flipT += dt; if (P.flipT > 0.45) P.flip = 0; }
   if (input.zapQ) { input.zapQ = false; zap(); }
@@ -2351,7 +2360,7 @@ function genCastle() {
 // ----- v10 drawing: sky / ground / FX / objects / anchors / finish scenes -----
 const hex2rgb10 = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix10 = (a, b, k) => { const A = hex2rgb10(a), B2 = hex2rgb10(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B2[i] - v) * k)).join(',') + ')'; };
-function flashK(t) { const ph = t % 5.6; return ph < 0.1 ? 1 - ph / 0.1 : (ph > 0.22 && ph < 0.34) ? 0.7 * (1 - (ph - 0.22) / 0.12) : 0; }
+function flashK(t) { if (BOSS && (BOSS.st === 'dying' || BOSS.dead)) return 0; const ph = t % 5.6; return ph < 0.1 ? 1 - ph / 0.1 : (ph > 0.22 && ph < 0.34) ? 0.7 * (1 - (ph - 0.22) / 0.12) : 0; }
 function drawLightning10() {
   const k = flashK(T); if (k <= 0) return;
   const r = mulberry(Math.floor(T / 5.6) * 7 + 3); ctx.save();
@@ -2422,9 +2431,9 @@ function drawFX10(cx) {
     ctx.fillStyle = 'rgba(8,50,80,' + (0.24 + 0.1 * k) + ')'; for (let i = 24; i < 30; i++) { const f = FXR10[i], dir = i % 2 ? 1 : -1, x = (((f.x * wr + T * 18 * f.v * dir - cx * 0.08) % wr) + wr) % wr - 80, y = 30 + f.y * H * 0.4 + Math.sin(T + f.ph) * 8, s = 0.8 + f.s * 0.7; ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.beginPath(); ctx.ellipse(0, 0, 14, 7, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-22, -7 + Math.sin(T * 8 + i) * 2); ctx.lineTo(-22, 7 + Math.sin(T * 8 + i) * 2); ctx.fill(); ctx.restore(); }
   } else if (id === 'dino') {
     const k = hollowK(cx + W / 2);
-    ctx.strokeStyle = 'rgba(46,26,30,.72)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (let i = 0; i < 3; i++) { const f = FXR10[i], x = (((f.x * wr + T * (30 + f.v * 20) - cx * 0.05) % wr) + wr) % wr - 80, y = H * (0.07 + f.y * 0.22) + Math.sin(T * 0.8 + f.ph) * 10, s = 1.1 + f.s * 0.8, fl = Math.sin(T * 5 + f.ph) * 9 * s;
-      ctx.beginPath(); ctx.moveTo(x - 26 * s, y + 4 * s - fl); ctx.lineTo(x - 8 * s, y - 6 * s - fl * 0.3); ctx.lineTo(x + 6 * s, y); ctx.lineTo(x + 22 * s, y - 4 * s - fl * 0.3); ctx.lineTo(x + 36 * s, y + 6 * s - fl); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 6 * s, y); ctx.lineTo(x + 20 * s, y + 3 * s); ctx.stroke(); }
+    const pt = LI('d_ptero'); // friendly painted pterodactyls gliding across the sky (real sprite, never line art)
+    if (pt) for (let i = 0; i < 3; i++) { const f = FXR10[i], x = (((f.x * wr + T * (30 + f.v * 20) - cx * 0.05) % wr) + wr) % wr - 80, y = H * (0.07 + f.y * 0.22) + Math.sin(T * 0.8 + f.ph) * 10, h = 40 + f.s * 22, w = pt.naturalWidth * h / pt.naturalHeight, fl = 1 + Math.sin(T * 5 + f.ph) * 0.14;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(T * 0.8 + f.ph) * 0.08); ctx.scale(1, fl); ctx.globalAlpha = 0.95; ctx.drawImage(pt, -w / 2, -h / 2, w, h); ctx.restore(); }
     ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 18; i++) { const f = FXR10[i + 4]; if (i > 5 && k < 0.05) break; const x = X(f), y = H - ((T * (24 + f.v * 30) + f.y * H) % (H * 0.9)); ctx.globalAlpha = (i > 5 ? k : 1) * 0.7; ctx.fillStyle = f.s > 0.5 ? '#ffb13b' : '#ff7a2a'; ctx.fillRect(x + Math.sin(T * 2 + f.ph) * 8, y, 2.4, 2.4); }
   } else if (id === 'castle') {
     ctx.strokeStyle = 'rgba(195,208,255,.27)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i < 34; i++) { const f = FXR10[i], x = (((f.x * wr - T * 44) % wr) + wr) % wr - 60, y = ((T * (480 + f.v * 120) + f.y * (H + 40)) % (H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 15); } ctx.stroke();
@@ -2655,32 +2664,51 @@ function finalLines() {
 }
 function finalText() { const L = finalLines(); return L[0] + ' ' + L[1] + ' ' + L[2]; }
 const FWC = ['#ffde3b', '#ff2e5f', '#7be0ff', '#7dff8a', '#ff4fd8', '#ffffff'];
-function drawFinal() {
-  drawWorld(); ctx.fillStyle = 'rgba(8,2,22,.8)'; ctx.fillRect(-OX / S, 0, W + 2 * OX / S, H);
-  // fireworks (stateless, driven by the clock)
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 6; i++) {
-    const c = T * 0.8 + i * 0.37, id = Math.floor(c), k = c - id, r = mulberry(id * 13 + i * 101), x = 30 + r() * (W - 60), y = 70 + r() * 250, col = FWC[(id + i) % 6];
-    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - k * k);
-    for (let j = 0; j < 14; j++) { const a = j * 0.4488, r0 = 8 + k * 56, r1 = r0 + 12 * (1 - k); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 + k * 14); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 + k * 14); ctx.stroke(); }
-  }
-  ctx.restore();
-  for (const f of FX) if (f.conf) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.fillStyle = f.col; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
-  const s = Math.min(1, endT * 2.5), cy = 64, pr = 46 * s;
-  { const pi = portraitImg(); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, W / 2 - pr, cy - pr, 2 * pr, 2 * pr); ctx.restore(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffde3b'; ctx.beginPath(); ctx.arc(W / 2, cy, pr + 3 * Math.sin(T * 6), 0, 7); ctx.stroke(); }
-  const L = finalLines(), all = LEVELS.every(l => lvStore[l.id].done), wob = Math.sin(T * 5) * 0.012;
-  fitComic(L[0], W / 2, 146, W - 24, 32 * s + 1, all ? '#7dff8a' : '#ffde3b', -0.04 + wob);
-  fitComic(L[1], W / 2, 183, W - 24, 24 * s + 1, '#ffffff', -0.03 + wob);
-  fitComic(L[2], W / 2, 222, W - 24, 34 * s + 1, '#ff2e5f', -0.05 + wob);
-  // credits roll
-  const top = 252, bot = H - 92; ctx.fillStyle = 'rgba(20,8,40,.62)'; rrect(18, top, W - 36, bot - top, 14); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140818'; ctx.stroke();
-  ctx.save(); rrect(18, top, W - 36, bot - top, 14); ctx.clip();
+let FWT = null, FINC = null, FINB = null;
+function drawConf() { let lc = ''; for (let k = 0; k < FX.length; k++) { const f = FX[k]; if (!f.conf) continue; if (f.col !== lc) { ctx.fillStyle = f.col; lc = f.col; } const w = Math.max(2, Math.abs(Math.cos(f.rot)) * 10); ctx.fillRect(f.x - w / 2, f.y - 3, w, 6); } }
+function drawEndBack() { // cheap dark castle backdrop: baked once into one small canvas (no world, rain, lightning or boss)
+  const im = LI('c_bg_a'), key = W + 'x' + H + (im ? 'i' : 'n');
+  if (!FINB || FINB.key !== key) { const k = 1, c = document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil(H * k); const g = c.getContext('2d'); g.fillStyle = '#0d0620'; g.fillRect(0, 0, c.width, c.height);
+    if (im) { const w = im.naturalWidth * c.height / im.naturalHeight; g.globalAlpha = 0.9; g.drawImage(im, c.width / 2 - w / 2, 0, w, c.height); g.globalAlpha = 1; }
+    g.fillStyle = 'rgba(8,2,22,.78)'; g.fillRect(0, 0, c.width, c.height); FINB = { c, key }; }
+  ctx.fillStyle = '#0d0620'; ctx.fillRect(-OX / S, 0, W + 2 * OX / S, H); ctx.drawImage(FINB.c, 0, 0, W, H);
+}
+function credTextG(g, t, x, y, size, fill) {
+  g.font = `900 ${size}px "Arial Black", Impact, "Helvetica Neue", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * 0.22; g.strokeStyle = '#140818'; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y);
+}
+function buildCredits() { // rendered once into an offscreen strip, then just slid up each frame
   const lines = [['STARRING', 15, '#d9c7ff'], ['RIVER', 40, '#ffde3b'], ['AS THE ULTIMATE SPIDER HERO', 13, '#ffffff'], ['', 14], ['WORLDS SAVED', 17, '#7be0ff']];
   LEVELS.forEach((l, i) => lines.push([(lvStore[l.id].done ? '★ ' : '☆ ') + (i + 1) + '  ' + l.name.toUpperCase(), 14, lvStore[l.id].done ? '#7dff8a' : '#b9a8d8']));
   lines.push(['', 14], ['STATS', 17, '#7be0ff'], ['PEOPLE SAVED ' + stats.saved + ' / ' + RESCUE_GOAL, 14, '#ffffff'], ['BAD GUYS WEBBED ' + stats.beaten, 14, '#ffffff'], ['', 14], ['THANKS FOR PLAYING!', 20, '#ff2e5f'], ['THE END', 36, '#ffde3b']);
   let tot = 0; for (const l of lines) tot += l[1] + 14;
-  const span = tot + (bot - top), off = (endT * 34) % span; let yy = bot - off;
-  for (const l of lines) { if (l[0]) fitComic(l[0], W / 2, yy, W - 56, l[1], l[2]); yy += l[1] + 14; }
+  const k = Math.min(2, DPR * S), cw = W - 36, pad = 30, c = document.createElement('canvas'); c.width = Math.ceil(cw * k); c.height = Math.ceil((tot + 2 * pad) * k); const g = c.getContext('2d'); g.scale(k, k);
+  let yy = pad; for (const l of lines) { if (l[0]) { let sz = l[1]; g.font = `900 ${sz}px "Arial Black", Impact, sans-serif`; while (sz > 8 && g.measureText(l[0]).width + sz * 0.22 > cw - 20) { sz -= 0.5; g.font = `900 ${sz}px "Arial Black", Impact, sans-serif`; } credTextG(g, l[0], cw / 2, yy, sz, l[2]); } yy += l[1] + 14; }
+  FINC = { c, tot, pad, cw, W, H };
+}
+function drawFinal() {
+  drawEndBack();
+  if (!FWT) { const r = mulberry(913); FWT = Array.from({ length: 24 }, () => ({ x: r(), y: r() })); }
+  // fireworks: 6 bursts, one path + one stroke each, no per-frame allocation
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const c = T * 0.8 + i * 0.37, id = Math.floor(c), k = c - id, f = FWT[(id * 3 + i * 5) % 24], x = 30 + f.x * (W - 60), y = 70 + f.y * 250;
+    ctx.strokeStyle = FWC[(id + i) % 6]; ctx.globalAlpha = Math.max(0, 1 - k * k); const r0 = 8 + k * 56, r1 = r0 + 12 * (1 - k); ctx.beginPath();
+    for (let j = 0; j < 12; j++) { const a = j * 0.5236, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(x + ca * r0, y + sa * r0 + k * 14); ctx.lineTo(x + ca * r1, y + sa * r1 + k * 14); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawConf();
+  const s = Math.min(1, endT * 2.5), cy = 64, pr = 46 * s;
+  { const pi = portraitImg(); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, W / 2 - pr, cy - pr, 2 * pr, 2 * pr); ctx.restore(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffde3b'; ctx.beginPath(); ctx.arc(W / 2, cy, Math.max(0, pr + 3 * Math.sin(T * 6)), 0, 7); ctx.stroke(); }
+  const L = finalLines(), all = LEVELS.every(l => lvStore[l.id].done), wob = Math.sin(T * 5) * 0.012;
+  fitComic(L[0], W / 2, 146, W - 24, 32 * s + 1, all ? '#7dff8a' : '#ffde3b', -0.04 + wob);
+  fitComic(L[1], W / 2, 183, W - 24, 24 * s + 1, '#ffffff', -0.03 + wob);
+  fitComic(L[2], W / 2, 222, W - 24, 34 * s + 1, '#ff2e5f', -0.05 + wob);
+  // credits roll (cached strip)
+  const top = 252, bot = H - 92; ctx.fillStyle = 'rgba(20,8,40,.62)'; rrect(18, top, W - 36, bot - top, 14); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140818'; ctx.stroke();
+  if (!FINC || FINC.W !== W || FINC.H !== H) buildCredits();
+  ctx.save(); rrect(18, top, W - 36, bot - top, 14); ctx.clip();
+  { const span = FINC.tot + (bot - top), off = (endT * 34) % span; ctx.drawImage(FINC.c, 18, bot - off - FINC.pad, FINC.cw, FINC.tot + 2 * FINC.pad); }
   ctx.restore();
   if (endT > 2.5) { const p = 1 + Math.sin(T * 6) * 0.03, bw = 250, bx = W / 2 - bw / 2, bY = H - 78; ctx.save(); ctx.translate(W / 2, bY + 25); ctx.scale(p, p); ctx.translate(-W / 2, -(bY + 25)); smallBtn({ x: bx, y: bY, w: bw, h: 50 }, '', '#2fbf4a'); ctx.restore(); comicText('TAP TO CONTINUE ▶', W / 2, bY + 25, 21, '#ffffff', -0.02); }
   drawMute();
@@ -2719,9 +2747,13 @@ function cardThumb(i, x, y, w, h) {
   } else { ctx.fillStyle = LEVELS[i].col; ctx.fillRect(x, y, w, h); }
   ctx.restore(); ctx.lineWidth = 3; ctx.strokeStyle = '#140818'; rrect(x, y, w, h, 10); ctx.stroke();
 }
+const FITC = new Map();
 function fitComic(t, x, y, maxW, size, fill, rot) {
-  let sz = size; ctx.font = `900 ${sz}px "Arial Black", Impact, "Helvetica Neue", sans-serif`;
-  while (sz > 8 && ctx.measureText(t).width + sz * 0.22 > maxW) { sz -= 0.5; ctx.font = `900 ${sz}px "Arial Black", Impact, "Helvetica Neue", sans-serif`; }
+  const key = t + '|' + (size | 0) + '|' + maxW; let sz = FITC.get(key);
+  if (sz === undefined || size - sz < -0.01) { sz = size; ctx.font = `900 ${sz}px "Arial Black", Impact, "Helvetica Neue", sans-serif`;
+    while (sz > 8 && ctx.measureText(t).width + sz * 0.22 > maxW) { sz -= 0.5; ctx.font = `900 ${sz}px "Arial Black", Impact, "Helvetica Neue", sans-serif`; }
+    if (FITC.size > 300) FITC.clear(); FITC.set(key, sz); }
+  else if (sz > size) sz = size;
   comicText(t, x, y, sz, fill, rot);
 }
 function titleLayout() {
@@ -2829,9 +2861,9 @@ function endLayout() {
 function smallBtn(r, label, col) {
   if (!r.h && r.hh) r = Object.assign({}, r, { h: r.hh }); ctx.fillStyle = '#140818'; rrect(r.x + 4, r.y + 5, r.w, r.h, 12); ctx.fill(); ctx.fillStyle = col; rrect(r.x, r.y, r.w, r.h, 12); ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#140818'; ctx.stroke(); comicText(label, r.x + r.w / 2, r.y + r.h / 2, Math.min(17, r.w / (label.length * 0.62)), '#ffffff'); }
 function drawEnd() {
-  drawWorld();
+  if (isCs()) drawEndBack(); else drawWorld();
   ctx.fillStyle = 'rgba(12,4,24,.72)'; ctx.fillRect(0, 0, W, H);
-  for (const f of FX) if (f.conf) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.fillStyle = f.col; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
+  drawConf();
   const win = state === 'win', L = endLayout(), cy = L.cy, s = Math.min(1, endT * 3), lv = LEVELS[curLv], last = curLv === LEVELS.length - 1;
   const pr = (L.compact ? 54 : 64) * s;
   { const pi = portraitImg(); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, W / 2 - pr, cy - pr, 2 * pr, 2 * pr); ctx.restore(); ctx.lineWidth = 5; ctx.strokeStyle = win ? '#ffde3b' : '#ff2e5f'; ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.stroke(); }
@@ -2881,7 +2913,31 @@ function drawPause() {
   smallBtn(L.resume, '▶ RESUME', '#2fbf4a'); smallBtn(L.restart, '↺ RESTART', '#9b2cff'); smallBtn(L.levels, 'PICK A WORLD', '#ff9f1c');
   drawMute();
 }
-function startLevel(i) { curLv = ((i % LEVELS.length) + LEVELS.length) % LEVELS.length; SFX.click(); newGame(); }
+let LOADING = null;
+function startLevel(i) {
+  const li = ((i % LEVELS.length) + LEVELS.length) % LEVELS.length, id = LEVELS[li].id; SFX.click();
+  if (['space', 'deep', 'dino', 'castle'].includes(id)) evictArt(id);
+  if (LV_ART[id]) { loadLvArt(id); if (artProgress(id) < 1) { LOADING = { li, id, t0: performance.now() }; state = 'loading'; ptrs.clear(); musicStop(); return; } }
+  curLv = li; newGame();
+}
+function loadingTick() {
+  const L = LOADING; if (!L) { state = 'title'; return; }
+  if (artProgress(L.id) >= 1 || performance.now() - L.t0 > 20000) { LOADING = null; curLv = L.li; newGame(); }
+}
+function loadingBack() { LOADING = null; SFX.click(); toTitle(); }
+const LOADB = () => ({ x: W / 2 - 70, y: H - 120, w: 140, h: 44 });
+function drawLoading() {
+  const L = LOADING; if (!L) return; const lv = LEVELS[L.li], p = artProgress(L.id);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b0b3a'); g.addColorStop(1, '#0b0420'); ctx.fillStyle = g; ctx.fillRect(-OX / S, 0, W + 2 * OX / S, H);
+  const pi = portraitImg(), cy = H * 0.3, r = 52 + Math.sin(T * 5) * 2;
+  ctx.save(); ctx.beginPath(); ctx.arc(W / 2, cy, r, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, W / 2 - r, cy - r, 2 * r, 2 * r); ctx.restore(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffde3b'; ctx.beginPath(); ctx.arc(W / 2, cy, r, 0, 7); ctx.stroke();
+  fitComic('LOADING…', W / 2, H * 0.46, W - 60, 34, '#ffde3b', -0.03);
+  fitComic('WORLD ' + (L.li + 1) + ': ' + lv.name.toUpperCase(), W / 2, H * 0.53, W - 40, 18, '#ffffff', 0);
+  const bw = Math.min(260, W - 80), bx = W / 2 - bw / 2, by = H * 0.6; ctx.fillStyle = '#140818'; rrect(bx - 4, by - 4, bw + 8, 28, 14); ctx.fill(); ctx.fillStyle = '#3a2468'; rrect(bx, by, bw, 20, 10); ctx.fill();
+  const fw = Math.max(18, bw * (0.08 + 0.92 * p)); ctx.fillStyle = '#7dff8a'; rrect(bx, by, fw, 20, 10); ctx.fill();
+  const lb = LOADB(); smallBtn(lb, '', '#8a4bd8'); comicText('BACK', lb.x + lb.w / 2, lb.y + lb.h / 2, 18, '#ffffff', 0);
+  drawMute();
+}
 function toTitle() { state = 'title'; musicStop(); ptrs.clear(); keyL = keyR = keySwing = false; FX = []; TXT = []; }
 function endTap(p) {
   const L = endLayout(), win = state === 'win';
@@ -3030,6 +3086,7 @@ function render() {
   else if (state === 'play') { const shk = isP() && shakeT > 0; if (shk) { ctx.save(); const a = shakeA * Math.min(1, shakeT * 4); ctx.translate((Math.random() - 0.5) * a * 2, (Math.random() - 0.5) * a * 2); } drawWorld(); if (shk) ctx.restore(); if (isP()) drawImpact(); if (glitchT > 0 && isM()) glitchFX(); drawHUD(); }
   else if (state === 'pause') drawPause();
   else if (state === 'final') drawFinal();
+  else if (state === 'loading') drawLoading();
   else drawEnd();
 }
 
@@ -3054,6 +3111,7 @@ function down(e) {
   if (state === 'title') { ptrs.set(e.pointerId, 'ui'); const L = titleLayout(); if (inR(p, L.suit)) { SFX.click(); openSuit(); return; } if (inR(p, { x: L.heroB.x - 3, y: L.heroB.y - 3, w: L.heroB.w + 6, h: L.heroB.h + 8 })) { SFX.click(); openHeroes(); return; } for (const c of L.cards) if (inR(p, { x: c.x - 3, y: c.y - 3, w: c.w + 6, h: c.h + 8 })) { startLevel(c.i); return; } return; }
   if (state === 'pause') { ptrs.set(e.pointerId, 'ui'); pauseTap(p); return; }
   if (state === 'suit') { ptrs.set(e.pointerId, 'ui'); suitTap(p); return; }
+  if (state === 'loading') { ptrs.set(e.pointerId, 'ui'); if (inR(p, LOADB())) loadingBack(); return; }
   if (state === 'final') { ptrs.set(e.pointerId, 'ui'); finalTap(); return; }
   if (state === 'win' || state === 'over') { ptrs.set(e.pointerId, 'ui'); if (endT > 1) endTap(p); return; }
   if (near(p, PAUSEB(), 8)) { pauseGame(); return; }
@@ -3082,6 +3140,7 @@ addEventListener('keydown', e => {
   if (state === 'suit') { if (k === 'Escape' || k === 'Backspace') { if (suitModal) suitModal = false; else closeSuit(); } return; }
   if (state === 'final') { finalTap(); e.preventDefault(); return; }
   if (state === 'pause') { if (k === 'Escape' || k === 'KeyP' || k === 'Enter') { state = 'play'; input.block = true; } else if (k === 'KeyL') toTitle(); e.preventDefault(); return; }
+  if (state === 'loading') { if (k === 'Escape') loadingBack(); e.preventDefault(); return; }
   if (state !== 'play') {
     if (k === 'KeyS') { musicStop(); openSuit(); return; }
     if (state === 'title' && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(k)) { startLevel(+k.slice(5) - 1); return; }
@@ -3102,13 +3161,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { ptr
 
 // ---------- loop ----------
 let last = performance.now(), acc = 0;
+let frameErrs = 0;
 function frame(now) {
+  requestAnimationFrame(frame); // always schedule the next frame first: one bad draw call must never freeze the whole game
   let dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt;
-  while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; }
-  if (state === 'win' || state === 'over' || state === 'final') endT += dt;
-  musicTick(); render(); requestAnimationFrame(frame);
+  try {
+    while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; }
+    if (state === 'win' || state === 'over' || state === 'final') endT += dt;
+    if (state === 'loading') loadingTick();
+    musicTick();
+  } catch (e) { acc = 0; if (frameErrs++ < 3) console.error('step error', e); }
+  try { render(); } catch (e) { try { ctx.restore(); ctx.restore(); ctx.restore(); } catch (e2) { } if (frameErrs++ < 3) console.error('render error', e); }
 }
 resize(); requestAnimationFrame(frame);
 setTimeout(() => { loadLvArt('ketchikan'); loadLvArt('jungle'); loadLvArt('xmas'); loadLvArt('multi'); }, 600); setTimeout(() => loadLvArt('rain'), 2200); setTimeout(() => loadLvArt('peaks'), 3200); setTimeout(() => loadLvArt('seas'), 4200); // prefetch world art for the title cards
-setTimeout(() => loadLvArt('thumbs'), 700); setTimeout(() => loadLvArt('space'), 5200); setTimeout(() => loadLvArt('deep'), 6400); setTimeout(() => loadLvArt('dino'), 7600); setTimeout(() => loadLvArt('castle'), 8800);
-window.__game = { zap, lvImgs: () => Object.fromEntries(Object.entries(LVIMG).map(([k, i]) => [k, i.naturalWidth])), get DECO() { return DECO; }, fxSet: (k, v) => { if (k === 'impactT') impactT = v; else if (k === 'powerT') powerT = v; else if (k === 'shakeT') shakeT = v; }, get powerT() { return powerT; }, get shakeT() { return shakeT; }, get impactT() { return impactT; }, powerUp, peaksHit, get pwTok() { return pwTok; }, get MSH() { return MSH; }, hollowK: x => hollowK(x), get HOL() { return HOL; }, get hero() { return hero; }, setHero, HEROES, openHeroes, closeHeroes, heroLayout, heroTap, get HIMG() { return HIMG; }, get P() { return P; }, get RIFTS() { return RIFTS; }, get curDim() { return curDim; }, get stats() { return stats; }, get state() { return state; }, get EN() { return EN; }, get CIV() { return CIV; }, get TOK() { return TOK; }, get PAGES() { return PAGES; }, get ANCH() { return ANCH; }, get B() { return B; }, get camX() { return camX; }, get ptrs() { return [...ptrs.entries()]; }, roofAt: x => roofAt(x), get H() { return H; }, get W() { return W; }, newGame, endGame, HERO_NAME, VERSION, get ward() { return ward; }, get suitAcc() { return suitAcc; }, openSuit, closeSuit, suitLayout, titleLayout, endLayout, unlockAcc, curKey, AVC, ACCS, get best() { return best; }, moveDir, pickAnchor: d => pickAnchor(d), get suitModal() { return suitModal; }, resetProgress, PADL, PADR, JUMPB, SWINGB, ZAPB, setWard(w) { ward = Object.assign(ward, w); saveWard(); }, LEVELS, get curLv() { return curLv; }, setLevel(i) { curLv = i; }, startLevel, toTitle, pauseGame, pauseLayout, get lvStore() { return lvStore; }, get SECTIONS() { return SECTIONS; }, get DECO() { return DECO; }, get finishX() { return finishX; }, get LVLEN() { return LVLEN; }, get LVIMG() { return LVIMG; }, get mus() { return mus; }, step: dt => step(dt), get endT() { return endT; }, get GK() { return GK; }, get VMAX() { return VMAX; }, get BOSS() { return BOSS; }, bossDamage, finalText, finalLines, startBoss, finalTap, hurt, get FXn() { return FX.length; }, consts: { RUN_R, RUN_L, GRAV, MAXV, JUMP_V, DJUMP_V, CAM_X } };
+setTimeout(() => loadLvArt('thumbs'), 700);
+window.__game = { render, setStateDbg: (s, e) => { state = s; endT = e === undefined ? 3 : e; }, artProgress, LVFAIL, get LOADING() { return LOADING; }, loadingBack, drawEndBack, zap, lvImgs: () => Object.fromEntries(Object.entries(LVIMG).map(([k, i]) => [k, i.naturalWidth])), get DECO() { return DECO; }, fxSet: (k, v) => { if (k === 'impactT') impactT = v; else if (k === 'powerT') powerT = v; else if (k === 'shakeT') shakeT = v; }, get powerT() { return powerT; }, get shakeT() { return shakeT; }, get impactT() { return impactT; }, powerUp, peaksHit, get pwTok() { return pwTok; }, get MSH() { return MSH; }, hollowK: x => hollowK(x), get HOL() { return HOL; }, get hero() { return hero; }, setHero, HEROES, openHeroes, closeHeroes, heroLayout, heroTap, get HIMG() { return HIMG; }, get P() { return P; }, get RIFTS() { return RIFTS; }, get curDim() { return curDim; }, get stats() { return stats; }, get state() { return state; }, get EN() { return EN; }, get CIV() { return CIV; }, get TOK() { return TOK; }, get PAGES() { return PAGES; }, get ANCH() { return ANCH; }, get B() { return B; }, get camX() { return camX; }, get ptrs() { return [...ptrs.entries()]; }, roofAt: x => roofAt(x), get H() { return H; }, get W() { return W; }, newGame, endGame, HERO_NAME, VERSION, get ward() { return ward; }, get suitAcc() { return suitAcc; }, openSuit, closeSuit, suitLayout, titleLayout, endLayout, unlockAcc, curKey, AVC, ACCS, get best() { return best; }, moveDir, pickAnchor: d => pickAnchor(d), get suitModal() { return suitModal; }, resetProgress, PADL, PADR, JUMPB, SWINGB, ZAPB, setWard(w) { ward = Object.assign(ward, w); saveWard(); }, LEVELS, get curLv() { return curLv; }, setLevel(i) { curLv = i; }, startLevel, toTitle, pauseGame, pauseLayout, get lvStore() { return lvStore; }, get SECTIONS() { return SECTIONS; }, get DECO() { return DECO; }, get finishX() { return finishX; }, get LVLEN() { return LVLEN; }, get LVIMG() { return LVIMG; }, get mus() { return mus; }, step: dt => step(dt), get endT() { return endT; }, get GK() { return GK; }, get VMAX() { return VMAX; }, get BOSS() { return BOSS; }, bossDamage, finalText, finalLines, startBoss, finalTap, hurt, get FXn() { return FX.length; }, consts: { RUN_R, RUN_L, GRAV, MAXV, JUMP_V, DJUMP_V, CAM_X } };
