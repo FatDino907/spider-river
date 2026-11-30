@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '12.1';
+const VERSION = '12.2';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -55,12 +55,13 @@ const LEVELS = [
   { id: 'candy', name: 'Sugar Rush Escape', card: ['SUGAR RUSH', 'ESCAPE'], col: '#ff5aa8', col2: '#7a3ed6', winB: 'SUGAR RUSH,', finish: 'THE TOOTH FALLS!', saveLine: 'Sugar Rush still needs you!' },
   { id: 'blips', name: 'Blip Brigade', card: ['BLIP', 'BRIGADE'], col: '#ffc926', col2: '#7a3ed6', winB: 'BLIP SUBURB,', finish: 'GRUMBLETON GOOFED!', saveLine: 'The Blips still need you!' },
   { id: 'halloween', name: 'Halloween Night', card: ['HALLOWEEN', 'NIGHT'], col: '#ff8a1a', col2: '#4a1a8a', winB: 'THE NEIGHBORHOOD,', finish: 'TRICK OR TREAT!', saveLine: 'Halloween Night still needs you!' },
+  { id: 'backrooms', name: 'The Yellow Rooms', card: ['YELLOW', 'ROOMS'], col: '#e8c030', col2: '#2fb7d6', winB: 'THE YELLOW ROOMS,', finish: 'YOU FOUND THE EXIT!', saveLine: 'The Yellow Rooms still need you!' },
   { id: 'castle', name: 'Final Boss Castle', card: ['FINAL BOSS', 'CASTLE'], col: '#8a2be2', col2: '#2a1148', winB: 'THE CASTLE,', finish: 'THE GLOOM KING FALLS!', saveLine: 'The castle still needs you!' },
 ];
 const isX = () => LEVELS[curLv].id === 'xmas';
 const isM = () => LEVELS[curLv].id === 'multi';
 const isR = () => LEVELS[curLv].id === 'rain', isP = () => LEVELS[curLv].id === 'peaks', isS = () => LEVELS[curLv].id === 'seas', isSp = () => LEVELS[curLv].id === 'space', isDp = () => LEVELS[curLv].id === 'deep', isDn = () => LEVELS[curLv].id === 'dino', isCs = () => LEVELS[curLv].id === 'castle', isN = () => isR() || isP() || isS() || isSp() || isDp() || isDn() || isCs() || NEWW.includes(LEVELS[curLv].id);
-let GK = 1, VMAX = 900; const NEWW = ['space', 'deep', 'dino', 'castle', 'nyc', 'box', 'skate', 'candy', 'blips', 'halloween'];
+let GK = 1, VMAX = 900; const NEWW = ['space', 'deep', 'dino', 'castle', 'nyc', 'box', 'skate', 'candy', 'blips', 'halloween', 'backrooms'];
 const SPRMAP = { peaks: { bot: 'p_bot', goon: 'p_goon', drone: 'p_drone' }, seas: { bot: 's_crab', goon: 's_goon', drone: 's_gull' },  xmas: { bot: 'xtoybot', goon: 'xsnowman_bad', drone: 'xcopter', cat: 'xreindeer', granny: 'xmrsclaus', kid: 'xelf' }, multi: { bot: 'mtv', goon: 'minkblot', drone: 'mscribble', cat: 'mdog', granny: 'mgranny', kid: 'mskater' }, rain: { bot: 'r_litter', goon: 'r_robot', drone: 'r_smog', cat: 'r_fawn', granny: 'r_bear', kid: 'r_owl' } };
 const spr = t => { const m = SPRMAP[LEVELS[curLv].id], v = m && m[t]; return (v && (IMG[v] || LI(v))) || IMG[t]; };
 let curDim = 0, glitchT = 0, RIFTS = [];
@@ -84,7 +85,7 @@ const MPAL = [
 ];
 const MCAPS = ['MEANWHILE...', 'LATER...', 'SUDDENLY!', 'IN ANOTHER DIMENSION...', 'TO BE CONTINUED...', 'EARTH-616... JUST KIDDING!'];
 const LV_KEY = 'spider-river-levels-v1';
-const freshLv = () => ({ neon: { pages: 0, best: 0, done: 0 }, ketchikan: { pages: 0, best: 0, done: 0 }, jungle: { pages: 0, best: 0, done: 0 }, xmas: { pages: 0, best: 0, done: 0 }, multi: { pages: 0, best: 0, done: 0 }, rain: { pages: 0, best: 0, done: 0 }, peaks: { pages: 0, best: 0, done: 0 }, seas: { pages: 0, best: 0, done: 0 }, space: { pages: 0, best: 0, done: 0 }, deep: { pages: 0, best: 0, done: 0 }, dino: { pages: 0, best: 0, done: 0 }, castle: { pages: 0, best: 0, done: 0 }, nyc: { pages: 0, best: 0, done: 0 }, box: { pages: 0, best: 0, done: 0 }, skate: { pages: 0, best: 0, done: 0 }, candy: { pages: 0, best: 0, done: 0 }, blips: { pages: 0, best: 0, done: 0 }, halloween: { pages: 0, best: 0, done: 0 }, snow: { pages: 0, best: 0, done: 0, medal: 0 } });
+const freshLv = () => ({ neon: { pages: 0, best: 0, done: 0 }, ketchikan: { pages: 0, best: 0, done: 0 }, jungle: { pages: 0, best: 0, done: 0 }, xmas: { pages: 0, best: 0, done: 0 }, multi: { pages: 0, best: 0, done: 0 }, rain: { pages: 0, best: 0, done: 0 }, peaks: { pages: 0, best: 0, done: 0 }, seas: { pages: 0, best: 0, done: 0 }, space: { pages: 0, best: 0, done: 0 }, deep: { pages: 0, best: 0, done: 0 }, dino: { pages: 0, best: 0, done: 0 }, castle: { pages: 0, best: 0, done: 0 }, nyc: { pages: 0, best: 0, done: 0 }, box: { pages: 0, best: 0, done: 0 }, skate: { pages: 0, best: 0, done: 0 }, candy: { pages: 0, best: 0, done: 0 }, blips: { pages: 0, best: 0, done: 0 }, halloween: { pages: 0, best: 0, done: 0 }, snow: { pages: 0, best: 0, done: 0, medal: 0 }, backrooms: { pages: 0, best: 0, done: 0 } });
 function loadLv() { let s = null; try { s = JSON.parse(localStorage.getItem(LV_KEY)); } catch (e) { s = null; } const f = freshLv(); if (s && typeof s === 'object') for (const k in f) if (s[k]) f[k] = { pages: Math.min(6, +s[k].pages || 0), best: +s[k].best || 0, done: s[k].done ? 1 : 0, medal: Math.min(3, +s[k].medal || 0) }; return f; }
 let curLv = 0;
 const LVIMG = {};
@@ -266,7 +267,7 @@ function genLevel() {
   B = []; TOK = []; EN = []; CIV = []; PAGES = []; HEARTS = []; ANCH = []; SECTIONS = []; DECO = []; secShown = -1; secMsg = null;
   const id = LEVELS[curLv].id; peaksReset(); GK = id === 'space' ? 0.55 : id === 'deep' ? 0.6 : 1; VMAX = id === 'deep' ? 320 : 900; BOSS = null; RUNK = id === 'skate' ? (skRide === 'board' ? 1.25 : 1.12) : 1;
   if (id === 'neon') { rnd = qs.has('seed') ? mulberry(+qs.get('seed')) : Math.random; LVLEN = LEVEL_LEN; genNeon(); }
-  else { rnd = mulberry(4242 + curLv * 77); loadLvArt(id); if (id === 'ketchikan') genKetchikan(); else if (id === 'xmas') genXmas(); else if (id === 'multi') genMulti(); else if (id === 'rain') genRain(); else if (id === 'peaks') genPeaks(); else if (id === 'seas') genSeas(); else if (id === 'space') genSpace(); else if (id === 'deep') genDeep(); else if (id === 'dino') genDino(); else if (id === 'castle') genCastle(); else if (id === 'nyc') genNyc(); else if (id === 'box') genBox(); else if (id === 'skate') genSkate(); else if (id === 'candy') genCandy(); else if (id === 'blips') genBlips(); else if (id === 'halloween') genHw(); else genJungle(); }
+  else { rnd = mulberry(4242 + curLv * 77); loadLvArt(id); if (id === 'ketchikan') genKetchikan(); else if (id === 'xmas') genXmas(); else if (id === 'multi') genMulti(); else if (id === 'rain') genRain(); else if (id === 'peaks') genPeaks(); else if (id === 'seas') genSeas(); else if (id === 'space') genSpace(); else if (id === 'deep') genDeep(); else if (id === 'dino') genDino(); else if (id === 'castle') genCastle(); else if (id === 'nyc') genNyc(); else if (id === 'box') genBox(); else if (id === 'skate') genSkate(); else if (id === 'candy') genCandy(); else if (id === 'blips') genBlips(); else if (id === 'halloween') genHw(); else if (id === 'backrooms') genBr(); else genJungle(); }
   populate(id !== 'neon');
   if (id === 'candy') CANDY_GOAL = Math.max(30, Math.min(60, Math.round(TOK.length * 0.3)));
   if (id === 'xmas' || id === 'multi' || id === 'rain' || id === 'peaks' || id === 'seas' || NEWW.includes(id)) EN = EN.filter(e => e.x < (id === 'castle' || id === 'candy' || id === 'blips' ? LVLEN : finishX - 150));
@@ -1057,7 +1058,7 @@ function step(dt) {
   checkSection();
   if (isM()) { if (glitchT > 0) glitchT -= dt; let nd = 0; for (const r of RIFTS) if (P.x >= r.x) nd = r.dim; if (nd !== curDim) { curDim = nd; glitchT = 0.85; SFX.glitch(); } else if (curDim === 2 && glitchT <= 0 && Math.random() < dt * 0.4) glitchT = 0.16; }
   if (isN()) stepShrooms(dt); if (isP()) stepPeaks(dt); if (isS()) stepSeas(dt); stepWorld10(dt);
-  if (P.x >= finishX && !hasBoss()) { score(stats.saved >= RESCUE_GOAL ? 500 : 0); endGame(true); }
+  if (P.x >= finishX && !hasBoss()) { if (isBr() && BRK.n < 3) { P.x = finishX - 10; P.vx = Math.min(P.vx, 0); if (T - BRK.t > 2.4) { BRK.t = T; pop('FIND 3 EXIT SIGNS FIRST! (' + BRK.n + '/3)', P.x - 40, P.y - 90, '#ffe066', true); SFX.whoops(); } } else { score(stats.saved >= RESCUE_GOAL ? 500 : 0); endGame(true); } }
 }
 
 function accStep(dt) {
@@ -1646,7 +1647,7 @@ function drawHUD() {
   ctx.fillStyle = 'rgba(20,8,24,.7)'; ctx.fillRect(px, py, pw, 8); ctx.fillStyle = LEVELS[curLv].col; ctx.fillRect(px, py, pw * prog, 8);
   ctx.fillStyle = '#fff'; ctx.fillRect(px + pw - 2, py - 4, 4, 16);
   { const pi = portraitImg(); ctx.save(); ctx.beginPath(); ctx.arc(px + pw * prog, py + 4, 11, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, px + pw * prog - 11, py - 7, 22, 22); ctx.restore(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px + pw * prog, py + 4, 11, 0, 7); ctx.stroke(); }
-  drawMute(); drawPauseBtn(); worldPill(); drawBossBar(); drawHUD11(); drawHUD12();
+  drawMute(); drawPauseBtn(); worldPill(); drawBossBar(); drawHUD11(); drawHUD12(); drawHUD121();
   const nc = CIV.find(c => !c.saved && c.x > P.x - 50);
   // HELP arrow only while the person is fully off-screen, inset & lifted so it never sits on top of them
   const bc = CIV.filter(c => !c.saved && c.x - camX < -34 && P.x - c.x < 900).pop();
@@ -2089,7 +2090,7 @@ function onBounce10(m, by) {
 function onPuff10(m, by) {
   const T10 = { cell: ['ENERGY! +4', 4, 80, '#7fe9ff', 'heart'], clam: ['PEARL! +6', 6, 150, '#ffd6ff', 'chest'], egg: ['HATCHED! +5', 5, 120, '#ffd27a', 'crack'], potion: ['GLUG! +4', 4, 80, '#8affc0', 'heart'] }[m.kind] || T11[m.kind] || T12[m.kind];
   if (!T10) return false;
-  score(T10[2]); stats.tokens += T10[1]; SFX[T10[4]](); pop(T10[0], m.x, by - m.h - 24, T10[3], true); return true;
+  score(T10[2]); stats.tokens += T10[1]; SFX[T10[4]](); pop(T10[0], m.x, by - m.h - 24, T10[3], true); if (m.kind === 'exitsign') { BRK.n++; pop(BRK.n >= 3 ? 'EXIT DOOR UNLOCKED!' : 'EXIT SIGNS ' + BRK.n + '/3', m.x, by - m.h - 56, '#7dff8a', true); } return true;
 }
 // ----- procedural platform art (v10) -----
 const blob10 = (g, x, y, rx, ry, col, a) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.globalAlpha = 1; };
@@ -3051,6 +3052,7 @@ const genNyc = () => gen11('nyc'), genBox = () => gen11('box'), genSkate = () =>
 // ----- v11 drawing: ground bands / FX / coins / anchors / finishes / music -----
 const lgc = (y0, y1, c0, c1, c2) => { const gr = ctx.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, c0); if (c2) gr.addColorStop(0.5, c1), gr.addColorStop(1, c2); else gr.addColorStop(1, c1); return gr; };
 function drawBack11(cx, id) {
+  if (id === 'backrooms') return drawBack13(cx, id);
   if (id === 'blips' || id === 'halloween') return drawBack12(cx, id);
   const m = OX / S + 8, W2 = W + 2 * m, k = hollowK(cx + W / 2);
   if (id === 'nyc') {
@@ -3076,6 +3078,7 @@ function drawBack11(cx, id) {
   }
 }
 function drawFront11(cx, id) {
+  if (id === 'backrooms') return drawFront13(cx, id);
   if (id === 'blips' || id === 'halloween') return drawFront12(cx, id);
   const m = OX / S + 8, W2 = W + 2 * m;
   if (id === 'nyc') { const g = lgc(H - 40, H, 'rgba(30,26,40,0)', 'rgba(30,26,40,.42)'); ctx.fillStyle = g; ctx.fillRect(cx - m, H - 40, W2, 40); }
@@ -3085,7 +3088,7 @@ function drawFront11(cx, id) {
 }
 let FXR11 = null;
 function drawFX11(cx) {
-  { const id0 = LEVELS[curLv].id; if (id0 === 'blips' || id0 === 'halloween') return drawFX12(cx, id0); }
+  { const id0 = LEVELS[curLv].id; if (id0 === 'backrooms') return drawFX13(cx, id0); if (id0 === 'blips' || id0 === 'halloween') return drawFX12(cx, id0); }
   const id = LEVELS[curLv].id; if (!FXR11) { const r = mulberry(91); FXR11 = Array.from({ length: 40 }, () => ({ x: r(), y: r(), v: 0.4 + r(), s: r(), ph: r() * 6 })); }
   const wr = W + 160, X = f => (((f.x * wr - cx * 0.1) % wr) + wr) % wr - 80, k = hollowK(cx + W / 2); ctx.save();
   if (id === 'nyc') {
@@ -3106,7 +3109,7 @@ function drawFX11(cx) {
   ctx.restore();
 }
 function drawCoin11(t) {
-  { const id0 = LEVELS[curLv].id; if (id0 === 'blips' || id0 === 'halloween') return drawCoin12(t); }
+  { const id0 = LEVELS[curLv].id; if (id0 === 'backrooms') return drawCoin13(t); if (id0 === 'blips' || id0 === 'halloween') return drawCoin12(t); }
   const id = LEVELS[curLv].id, y = t.y + Math.sin(T * 4 + t.x) * 3; ctx.save(); ctx.translate(t.x, y);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(0, 0, 2, 0, 0, 22); rg.addColorStop(0, id === 'box' ? 'rgba(125,255,140,.55)' : id === 'candy' ? 'rgba(255,150,220,.5)' : 'rgba(255,230,120,.55)'); rg.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.restore();
   ctx.lineJoin = 'round';
@@ -3133,6 +3136,7 @@ function drawAnchor11(a) {
 }
 function drawFinish11(x, y, lv) {
   const id = lv.id;
+  if (id === 'backrooms') return drawFinish13(x, y, lv);
   if (id === 'halloween') return drawFinish12(x, y, lv);
   if (id === 'nyc') finish10(x, y, lv, { rgb: '255,205,110', col: '#ffd23a', ty: 250, draw(x, y) {
     const t1 = LI('ny_tree'), t2 = LI('ny_subway'); if (t1) { drawImgH(t1, x - 150, y - 100, 200); drawImgH(t1, x + 150, y - 88, 176); } if (t2) drawImgH(t2, x, y - 56, 118);
@@ -3942,6 +3946,126 @@ function drawBonusCard(L) {
   fitComic('SNOWBOARD', ccx, y + c.h - 26, c.w - 6, 12, '#ffffff'); fitComic('BONUS RUN', ccx, y + c.h - 11, c.w - 8, 12, '#ffde3b');
 }
 
+// ---------- v12.2: The Yellow Rooms (Backrooms-inspired, kid-friendly) ----------
+let BRK = { n: 0, t: -9 };
+const isBr = () => LEVELS[curLv].id === 'backrooms';
+const BRA = ['br_ballpad', 'br_exitsign', 'br_plant', 'br_cooler', 'br_chair', 'br_cabinet', 'br_lamp', 'br_door', 'br_goon', 'br_bot', 'br_drone'];
+Object.assign(CIVS, { backrooms: ['br_r1', 'br_r2', 'br_r3', 'br_r4', 'br_r5', 'br_r6'] });
+Object.assign(RLINE, { br_r1: 'WOBBLE-WOBBLE! THANKS!', br_r2: 'BLOOP! YOU FOUND ME!', br_r3: 'JIGGLY THANKS!', br_r4: 'SQUISHY HOORAY!', br_r5: 'BLORP! EXIT TIME!', br_r6: 'WIBBLE-WOBBLE YAY!' });
+Object.assign(RHGT, { br_r1: 70, br_r2: 70, br_r3: 70, br_r4: 70, br_r5: 70, br_r6: 70 });
+Object.assign(SPRMAP, { backrooms: { bot: 'br_bot', goon: 'br_goon', drone: 'br_drone' } });
+Object.assign(LV_ART, { backrooms: ['br_bg_a', 'br_bg_b'].concat(BRA, CIVS.backrooms) });
+LV_ART.thumbs.push('br_thumb');
+Object.assign(SKY10, { backrooms: { a: 'br_bg_a', fa: '169,124,67', b: 'br_bg_b', fb: '20,183,219', g: ['#f0cc40', '#d8a830', '#a97c43'] } });
+Object.assign(THUMB10, { backrooms: 'br_thumb' });
+Object.assign(BNC, { ballpad: 1 });
+Object.assign(TCH, { exitsign: 1 });
+Object.assign(MSPR, { ballpad: ['br_ballpad'], exitsign: ['br_exitsign'] });
+Object.assign(MGLOW, { ballpad: '255,120,80', exitsign: '90,255,120' });
+Object.assign(PCOL, { ballpad: '#ff6a4a', exitsign: '#7dff8a' });
+Object.assign(MTAG, { ballpad: ['BOUNCY BALL', 'boing on the beach ball!'], exitsign: ['EXIT SIGN', 'find 3 to open the door!'] });
+Object.assign(MPOP, { ballpad: ['BOING!', '#ff6a4a'] });
+T12.exitsign = ['EXIT SIGN!', 5, 100, '#7dff8a', 'heart'];
+Object.assign(W11, { backrooms: { hero: '★ YOU FOUND THE EXIT! ★', col: '#ffd23a' } });
+Object.assign(PSK, {
+  bhal(g, w, h, rr) {
+    g.fillStyle = vgrad(g, 12, h, '#b89a58', '#6a5230'); g.fillRect(0, 12, w, h - 12);
+    g.fillStyle = 'rgba(70,52,24,.4)'; for (let i = 0; i < w / 30; i++) { g.beginPath(); g.ellipse(rr() * w, 28 + rr() * (h - 36), 8 + rr() * 9, 4 + rr() * 4, 0, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(110,130,150,.28)'; for (let i = 0; i < w / 90; i++) { g.beginPath(); g.ellipse(rr() * w, 40 + rr() * (h - 56), 12 + rr() * 8, 5, 0, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,240,170,.18)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 20 + ((x * 7) % 40), 3, 2);
+    g.fillStyle = '#f4efe0'; g.fillRect(0, 0, w, 6); g.fillStyle = vgrad(g, 6, 16, '#d8b868', '#b89a58'); g.fillRect(0, 6, w, 9); g.fillStyle = '#fff6c8'; g.fillRect(0, 0, w, 2); edge11(g, w, 15);
+  },
+  boff(g, w, h, rr) {
+    g.fillStyle = vgrad(g, 12, h, '#a8723a', '#5a3a1e'); g.fillRect(0, 12, w, h - 12);
+    g.strokeStyle = 'rgba(60,34,14,.45)'; g.lineWidth = 2; for (let y = 26; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x < w; x += 12) g.lineTo(x + 6, y + (rr() - 0.5) * 3); g.stroke(); }
+    g.fillStyle = '#3a2210'; for (let x = 24; x < w - 30; x += 96) { g.fillRect(x, 40, 30, 8); g.fillStyle = '#d8b86a'; g.beginPath(); g.arc(x + 15, 44, 2.4, 0, 7); g.fill(); g.fillStyle = '#3a2210'; }
+    g.fillStyle = '#e0b878'; g.fillRect(0, 0, w, 14); g.fillStyle = '#f4d8a0'; g.fillRect(0, 0, w, 4);
+    for (let x = 14; x < w - 30; x += 70 + rr() * 40) { g.fillStyle = '#ffffff'; g.fillRect(x, 1, 16, 4); g.fillStyle = '#fff2a0'; g.fillRect(x + 20, 1, 10, 4); } edge11(g, w, 15);
+  },
+  bball(g, w, h, rr) {
+    g.fillStyle = vgrad(g, 12, h, '#2f7bd6', '#1b3f86'); g.fillRect(0, 12, w, h - 12);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; for (let x = 0; x < w; x += 56) { g.beginPath(); g.moveTo(x, 20); g.lineTo(x + 20, h); g.stroke(); }
+    const cols = ['#ff4a4a', '#ffd23a', '#3ad06a', '#4aa8ff', '#ff8a2a', '#ffffff'];
+    for (let y = 26; y < h; y += 22) for (let x = (y / 22 % 2) * 11; x < w + 10; x += 22) { const c = cols[(rr() * cols.length) | 0]; g.fillStyle = c; g.beginPath(); g.arc(x, y, 10.5, 0, 7); g.fill(); g.strokeStyle = 'rgba(20,8,24,.55)'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(x - 3, y - 3, 3, 0, 7); g.fill(); }
+    for (let x = -4; x < w + 10; x += 20) { const c = cols[(rr() * cols.length) | 0]; g.fillStyle = c; g.beginPath(); g.arc(x, 6, 11, Math.PI, 0); g.lineTo(x + 11, 15); g.lineTo(x - 11, 15); g.fill(); g.strokeStyle = 'rgba(20,8,24,.55)'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(x - 3, 3, 2.6, 0, 7); g.fill(); } edge11(g, w, 15);
+  },
+  bpool(g, w, h, rr) {
+    g.fillStyle = vgrad(g, 12, h, '#e8f6f8', '#8cc8d6'); g.fillRect(0, 12, w, h - 12);
+    g.strokeStyle = 'rgba(70,150,180,.55)'; g.lineWidth = 2; for (let x = 0; x < w; x += 30) { g.beginPath(); g.moveTo(x, 14); g.lineTo(x, h); g.stroke(); } for (let y = 40; y < h; y += 30) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = 'rgba(80,190,230,.35)'; for (let i = 0; i < w / 60; i++) { g.beginPath(); g.ellipse(rr() * w, 30 + rr() * (h - 40), 14, 5, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 14); g.fillStyle = '#4fd0f0'; for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 2); g.lineTo(x + 12, 2); g.lineTo(x + 6, 11); g.fill(); } g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 0, w, 3); edge11(g, w, 15);
+  },
+});
+G11.backrooms = {
+  bnc: 'ballpad', bh: 58, tch: 'exitsign', th: 34, pre: 'bhal', cols: ['#ffe14a', '#7dff8a', '#4fe0ff'],
+  secs: [
+    { name: 'Yellow Hallway', toast: 'LOST IN THE YELLOW ROOMS!', kind: 'bhal', n: 3, first: 1000, w: [270, 90], gp: [95, 40] },
+    { name: 'Office Maze', toast: 'THE OFFICE MAZE!', kind: 'boff', dys: [0, -45, -90, -45, -100, -55, -5], w: [190, 50], gp: [95, 30], tc: [2] },
+    { name: 'Long Hallway', toast: 'THE LONG HALLWAY!', kind: 'bhal', n: 5, w: [310, 100], gp: [100, 45], bn: [1, 3], tc: [0, 3] },
+    { name: 'Ball-Pit Room', toast: 'LEVEL SHIFT: THE BALL PIT!', kind: 'bball', n: 5, w: [300, 100], gp: [100, 40], bn: [1, 3], tc: [0, 2, 4] },
+    { name: 'Pool Rooms', toast: 'LEVEL SHIFT: THE POOL ROOMS!', kind: 'bpool', n: 5, w: [310, 100], gp: [100, 40], hol: true, bn: [1, 3], tc: [0, 2, 4] },
+    { name: 'Splashy Maze', toast: 'THE SPLASHY MAZE!', kind: 'bpool', dys: [0, -40, -85, -130, -85, -40, -5], w: [190, 40], gp: [95, 30], tc: [3] },
+  ],
+  fin: { name: 'The EXIT', toast: 'THE GLOWING EXIT!', kind: 'bhal', w: 1150, dy: -10, off: 560 },
+  deco(b, k, hasG, fin) {
+    if (b.final) return;
+    if (b.kind === 'bhal') { if (b.w > 280) D11('br_lamp', b, k % 2 ? 0.1 : 0.9, 140, 0, 6); if (!hasG && k % 2 === 0) D11(k % 4 === 0 ? 'br_plant' : 'br_cooler', b, 0.4 + rnd() * 0.3, k % 4 === 0 ? 70 : 84, 1, 4); }
+    if (b.kind === 'boff') { if (!hasG && k % 2 === 0) D11(k % 4 === 0 ? 'br_cabinet' : 'br_chair', b, 0.3 + rnd() * 0.4, k % 4 === 0 ? 74 : 66, 1, 4); if (b.w > 220) D11('br_lamp', b, 0.88, 120, 0, 6); }
+    if (b.kind === 'bball' && b.w > 280 && k % 2 === 0) D11('br_lamp', b, 0.1, 130, 0, 6);
+    if (b.kind === 'bpool') { if (b.w > 280) D11('br_lamp', b, k % 2 ? 0.9 : 0.1, 130, 0, 6); if (!hasG && k % 3 === 0) D11('br_plant', b, 0.5, 66, 1, 4); }
+  },
+  finDeco(fin) { },
+};
+const genBr = () => gen11('backrooms');
+// ----- drawing -----
+function drawBack13(cx, id) {
+  const m = OX / S + 8, W2 = W + 2 * m, k = hollowK(cx + W / 2);
+  if (k > 0.5) {
+    liquid10(cx, H - 82, ['#38c8e8', '#1a9ac8', '#0a6aa0', 'rgb(210,250,255)'], 0.4, 3);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const sx = cx + ((i * 97 + T * 16) % W), sy = H - 72 + (i * 29) % 52; ctx.globalAlpha = 0.2 + 0.2 * Math.sin(T * 2.2 + i); ctx.fillStyle = '#e8ffff'; ctx.beginPath(); ctx.ellipse(sx, sy, 16, 3, 0, 0, 7); ctx.fill(); } ctx.restore(); ctx.globalAlpha = 1;
+  } else {
+    const top = H - 82; ctx.fillStyle = lgc(top, H, '#b8964e', '#7a5c30'); ctx.fillRect(cx - m, top, W2, H - top);
+    ctx.fillStyle = '#f4efe0'; ctx.fillRect(cx - m, top, W2, 6); ctx.fillStyle = 'rgba(70,52,24,.35)'; const x0 = cx - (cx % 120) - 120 - m; for (let x = x0; x < cx + W + m; x += 120) { ctx.beginPath(); ctx.ellipse(x + 40, top + 34, 34, 9, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 92, top + 56, 22, 6, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(110,140,170,.25)'; for (let x = x0; x < cx + W + m; x += 240) { ctx.beginPath(); ctx.ellipse(x + 130, top + 44, 30, 7, 0, 0, 7); ctx.fill(); }
+  }
+}
+function drawFront13(cx, id) {
+  const m = OX / S + 8, W2 = W + 2 * m, k = hollowK(cx + W / 2);
+  // gentle fluorescent flicker (soft brightness wobble, no strobing)
+  const f = 0.5 + 0.5 * Math.sin(T * 17) * Math.sin(T * 2.3); ctx.fillStyle = 'rgba(255,255,225,' + (0.02 + 0.045 * f * f) + ')'; ctx.fillRect(cx - m, 0, W2, H);
+  if (k <= 0.5) { const g = lgc(H - 40, H, 'rgba(90,60,20,0)', 'rgba(90,60,20,.3)'); ctx.fillStyle = g; ctx.fillRect(cx - m, H - 40, W2, 40); }
+}
+function drawFX13(cx, id) {
+  if (!FXR11) { const r = mulberry(91); FXR11 = Array.from({ length: 40 }, () => ({ x: r(), y: r(), v: 0.4 + r(), s: r(), ph: r() * 6 })); }
+  const wr = W + 160, X = f => (((f.x * wr - cx * 0.1) % wr) + wr) % wr - 80, k = hollowK(cx + W / 2);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 18; i++) { const f = FXR11[i], x = X(f), y = k > 0.5 ? H - ((T * (20 + f.v * 26) + f.y * H) % (H * 0.7)) : f.y * H * 0.7 + Math.sin(T * 0.7 + f.ph) * 8; ctx.globalAlpha = k > 0.5 ? 0.5 : 0.22 + 0.2 * Math.sin(T * 1.6 + f.ph); ctx.fillStyle = k > 0.5 ? '#c8f4ff' : '#fff6c0'; if (k > 0.5) { ctx.beginPath(); ctx.arc(x, y, 2.4 + f.s * 2, 0, 7); ctx.fill(); } else ctx.fillRect(x, y, 2.4, 2.4); }
+  ctx.restore();
+}
+function drawCoin13(t) {
+  const y = t.y + Math.sin(T * 4 + t.x) * 3; ctx.save(); ctx.translate(t.x, y);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(0, 0, 2, 0, 0, 22); rg.addColorStop(0, 'rgba(255,230,100,.55)'); rg.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.restore();
+  ctx.rotate(Math.sin(T * 2 + t.x) * 0.2); ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fillStyle = '#ffe14a'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = '#7a5a10'; ctx.stroke();
+  ctx.fillStyle = '#7a5a10'; ctx.beginPath(); ctx.arc(-4, -3, 1.9, 0, 7); ctx.arc(4, -3, 1.9, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 1, 6, 0.2, Math.PI - 0.2); ctx.stroke(); ctx.restore();
+}
+Object.assign(ANC11, { backrooms: ['#3a2a10', '#fff2a8', '255,235,120'] });
+function drawFinish13(x, y, lv) {
+  const open = BRK.n >= 3;
+  finish10(x, y, lv, { rgb: open ? '255,235,140' : '170,170,140', col: open ? '#7dff8a' : '#ffffff', ty: 300, draw(x, y) {
+    const d = LI('br_door'), l = LI('br_lamp'), pl = LI('br_plant');
+    if (l) { drawImgH(l, x - 150, y - 90, 180); drawImgH(l, x + 150, y - 90, 180); }
+    if (pl) { drawImgH(pl, x - 100, y - 36, 72); drawImgH(pl, x + 104, y - 36, 72); }
+    if (d) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(x, y - 120, 20, x, y - 120, open ? 210 : 120); rg.addColorStop(0, open ? 'rgba(255,240,150,.55)' : 'rgba(200,200,160,.18)'); rg.addColorStop(1, 'rgba(255,240,150,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y - 120, 210, 0, 7); ctx.fill(); ctx.restore(); ctx.globalAlpha = open ? 1 : 0.7; drawImgH(d, x, y - 128, 260); ctx.globalAlpha = 1; }
+    if (state === 'play') comicText(open ? 'EXIT OPEN!' : 'EXIT SIGNS ' + BRK.n + '/3', x, y - 280, 16, open ? '#7dff8a' : '#ffe066');
+  } });
+}
+function drawHUD121() {
+  if (!isBr()) return;
+  const y = H * 0.575, ic = LI('br_exitsign'); ctx.fillStyle = 'rgba(20,8,24,.7)'; rrect(12, y - 15, 104, 30, 10); ctx.fill(); if (ic) drawImgH(ic, 44, y, 22);
+  comicText(BRK.n + '/3', 92, y + 1, 15, BRK.n >= 3 ? '#7dff8a' : '#ffffff', 0);
+}
+MUS.backrooms = { beat: 0.24, play(s, d) { const mel = [659, 0, 784, 0, 988, 0, 784, 0, 880, 0, 784, 0, 659, 0, 587, 0][s % 16]; if (mel) tone(mel, 0.2, 'sine', 0.06, 1, d); if (s % 4 === 0) tone([131, 131, 175, 147][(s >> 2) % 4], 0.34, 'triangle', 0.1, 1, d); if (s % 8 === 4) tone(1319, 0.08, 'sine', 0.018, 1, d); if (s % 8 === 0) noise(0.03, 0.025, 4000, 3000, d); } };
+
 // ---------- v5: level store ----------
 let lvStore = loadLv();
 function saveLv() { try { localStorage.setItem(LV_KEY, JSON.stringify(lvStore)); } catch (e) { } }
@@ -4142,7 +4266,7 @@ function drawPause() {
 let LOADING = null;
 function startLevel(i, skip) {
   const li = ((i % LEVELS.length) + LEVELS.length) % LEVELS.length, id = LEVELS[li].id; SFX.click();
-  if (id !== 'halloween') COST = null; ALLY = [];
+  if (id !== 'halloween') COST = null; ALLY = []; BRK = { n: 0, t: -9 };
   if (NEWW.includes(id)) evictArt(id);
   if (id === 'halloween' && !skip) { openCostume(li); return; }
   if (id === 'skate' && !skip) { pendingLv = li; loadLvArt('skate'); state = 'ride'; ptrs.clear(); musicStop(); return; }
@@ -4417,4 +4541,4 @@ function frame(now) {
 resize(); requestAnimationFrame(frame);
 setTimeout(() => { loadLvArt('ketchikan'); loadLvArt('jungle'); loadLvArt('xmas'); loadLvArt('multi'); }, 600); setTimeout(() => loadLvArt('rain'), 2200); setTimeout(() => loadLvArt('peaks'), 3200); setTimeout(() => loadLvArt('seas'), 4200); // prefetch world art for the title cards
 setTimeout(() => loadLvArt('thumbs'), 700);
-window.__game = { get SN() { return SN; }, startSnow, beginSnow, snowJump, SNB, SN_SECS, SNOW_LEN, snowGen, TRB, get COST() { return COST; }, pickCostume, COSTS, get ALLY() { return ALLY; }, TRK, skPress, get trKeys() { return trKeys; }, input, get skRide() { return skRide; }, pickRide, get CANDY_GOAL() { return CANDY_GOAL; }, get RUNK() { return RUNK; }, stepTooth11, TRICKS, render, setStateDbg: (s, e) => { state = s; endT = e === undefined ? 3 : e; }, artProgress, LVFAIL, get LOADING() { return LOADING; }, loadingBack, drawEndBack, zap, lvImgs: () => Object.fromEntries(Object.entries(LVIMG).map(([k, i]) => [k, i.naturalWidth])), get DECO() { return DECO; }, fxSet: (k, v) => { if (k === 'impactT') impactT = v; else if (k === 'powerT') powerT = v; else if (k === 'shakeT') shakeT = v; }, get powerT() { return powerT; }, get shakeT() { return shakeT; }, get impactT() { return impactT; }, powerUp, peaksHit, get pwTok() { return pwTok; }, get MSH() { return MSH; }, hollowK: x => hollowK(x), get HOL() { return HOL; }, get hero() { return hero; }, setHero, HEROES, openHeroes, closeHeroes, heroLayout, heroTap, get HIMG() { return HIMG; }, get P() { return P; }, get RIFTS() { return RIFTS; }, get curDim() { return curDim; }, get stats() { return stats; }, get state() { return state; }, get EN() { return EN; }, get CIV() { return CIV; }, get TOK() { return TOK; }, get PAGES() { return PAGES; }, get ANCH() { return ANCH; }, get B() { return B; }, get camX() { return camX; }, get ptrs() { return [...ptrs.entries()]; }, roofAt: x => roofAt(x), get H() { return H; }, get W() { return W; }, newGame, endGame, HERO_NAME, VERSION, get ward() { return ward; }, get suitAcc() { return suitAcc; }, openSuit, closeSuit, suitLayout, titleLayout, endLayout, unlockAcc, curKey, AVC, ACCS, get best() { return best; }, moveDir, pickAnchor: d => pickAnchor(d), get suitModal() { return suitModal; }, resetProgress, PADL, PADR, JUMPB, SWINGB, ZAPB, setWard(w) { ward = Object.assign(ward, w); saveWard(); }, LEVELS, get curLv() { return curLv; }, setLevel(i) { curLv = i; }, startLevel, toTitle, pauseGame, pauseLayout, get lvStore() { return lvStore; }, get SECTIONS() { return SECTIONS; }, get DECO() { return DECO; }, get finishX() { return finishX; }, get LVLEN() { return LVLEN; }, get LVIMG() { return LVIMG; }, get mus() { return mus; }, step: dt => step(dt), get endT() { return endT; }, get GK() { return GK; }, get VMAX() { return VMAX; }, get BOSS() { return BOSS; }, bossDamage, finalText, finalLines, startBoss, finalTap, hurt, get FXn() { return FX.length; }, consts: { RUN_R, RUN_L, GRAV, MAXV, JUMP_V, DJUMP_V, CAM_X } };
+window.__game = { get BRK() { return BRK; }, get SN() { return SN; }, startSnow, beginSnow, snowJump, SNB, SN_SECS, SNOW_LEN, snowGen, TRB, get COST() { return COST; }, pickCostume, COSTS, get ALLY() { return ALLY; }, TRK, skPress, get trKeys() { return trKeys; }, input, get skRide() { return skRide; }, pickRide, get CANDY_GOAL() { return CANDY_GOAL; }, get RUNK() { return RUNK; }, stepTooth11, TRICKS, render, setStateDbg: (s, e) => { state = s; endT = e === undefined ? 3 : e; }, artProgress, LVFAIL, get LOADING() { return LOADING; }, loadingBack, drawEndBack, zap, lvImgs: () => Object.fromEntries(Object.entries(LVIMG).map(([k, i]) => [k, i.naturalWidth])), get DECO() { return DECO; }, fxSet: (k, v) => { if (k === 'impactT') impactT = v; else if (k === 'powerT') powerT = v; else if (k === 'shakeT') shakeT = v; }, get powerT() { return powerT; }, get shakeT() { return shakeT; }, get impactT() { return impactT; }, powerUp, peaksHit, get pwTok() { return pwTok; }, get MSH() { return MSH; }, hollowK: x => hollowK(x), get HOL() { return HOL; }, get hero() { return hero; }, setHero, HEROES, openHeroes, closeHeroes, heroLayout, heroTap, get HIMG() { return HIMG; }, get P() { return P; }, get RIFTS() { return RIFTS; }, get curDim() { return curDim; }, get stats() { return stats; }, get state() { return state; }, get EN() { return EN; }, get CIV() { return CIV; }, get TOK() { return TOK; }, get PAGES() { return PAGES; }, get ANCH() { return ANCH; }, get B() { return B; }, get camX() { return camX; }, get ptrs() { return [...ptrs.entries()]; }, roofAt: x => roofAt(x), get H() { return H; }, get W() { return W; }, newGame, endGame, HERO_NAME, VERSION, get ward() { return ward; }, get suitAcc() { return suitAcc; }, openSuit, closeSuit, suitLayout, titleLayout, endLayout, unlockAcc, curKey, AVC, ACCS, get best() { return best; }, moveDir, pickAnchor: d => pickAnchor(d), get suitModal() { return suitModal; }, resetProgress, PADL, PADR, JUMPB, SWINGB, ZAPB, setWard(w) { ward = Object.assign(ward, w); saveWard(); }, LEVELS, get curLv() { return curLv; }, setLevel(i) { curLv = i; }, startLevel, toTitle, pauseGame, pauseLayout, get lvStore() { return lvStore; }, get SECTIONS() { return SECTIONS; }, get DECO() { return DECO; }, get finishX() { return finishX; }, get LVLEN() { return LVLEN; }, get LVIMG() { return LVIMG; }, get mus() { return mus; }, step: dt => step(dt), get endT() { return endT; }, get GK() { return GK; }, get VMAX() { return VMAX; }, get BOSS() { return BOSS; }, bossDamage, finalText, finalLines, startBoss, finalTap, hurt, get FXn() { return FX.length; }, consts: { RUN_R, RUN_L, GRAV, MAXV, JUMP_V, DJUMP_V, CAM_X } };
