@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '12.5';
+const VERSION = '12.6';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -164,11 +164,11 @@ const HEROES = [
   { id: 'oink', name: 'Spider-Oink', title: 'SPIDER-OINK', sub: 'snorts, swings & snacks!', tag: ['Goofy, bouncy and', 'super snorty!'], col: '#ff9f1c', col2: '#1a9aa6' },
   { id: 'ghost', name: 'Ghost Weaver', title: 'GHOST WEAVER', sub: 'graceful, quiet, unstoppable!', tag: ['Ballet leaps and', 'silent web swings!'], col: '#7a5cff', col2: '#26d6a0' },
   { id: 'patch', name: 'Sheriff Patch', title: 'SHERIFF PATCH', sub: 'yee-haw, web pardner!', tag: ['Stitched-up rag-doll', 'sheriff of the toy box!'], col: '#9b5cff', col2: '#2fb7a0' },
-  { id: 'zip', name: 'Zip Orbit', title: 'ZIP ORBIT', sub: 'to the stars and back!', tag: ['Bubble-helmet space', 'explorer with a jetpack!'], col: '#ff8a1a', col2: '#1a3a9a' },
-  { id: 'daisy', name: 'Daisy Dustwind', title: 'DAISY DUSTWIND', sub: 'giddy-up and swing!', tag: ['Yarn-haired cowgirl', 'with daisy power!'], col: '#ff6ab0', col2: '#2fc0a0' },
+  { id: 'zip', name: 'Zip Orbit', title: 'ZIP ORBIT', sub: 'to the stars and back!', tag: ['Bubble-helmet space', 'explorer with toy wings!'], col: '#ff8a1a', col2: '#1a3a9a' },
+  { id: 'daisy', name: 'Daisy Dustwind', title: 'DAISY DUSTWIND', sub: 'giddy-up and swing!', tag: ['Yarn-haired cowgirl', 'with a bright red braid!'], col: '#ff6ab0', col2: '#2fc0a0' },
 ];
 const HERO_KEY = 'spider-river-hero-v1';
-const HERO_HANDS = { rocker: [0.46, 0.065], oink: [0.564, 0.07], ghost: [0.514, 0.058], patch: [0.518, 0.06], zip: [0.662, 0.06], daisy: [0.12, 0.06] };
+const HERO_HANDS = { rocker: [0.46, 0.065], oink: [0.564, 0.07], ghost: [0.514, 0.058], patch: [0.89, 0.10], zip: [0.19, 0.07], daisy: [0.23, 0.10] };
 let COST = null; const COSTH = { hc_comet: 0.953, hc_bolt: 0.391, hc_knight: 0.945, hc_ninja: 0.665 };
 let hero = (() => { try { const h = localStorage.getItem(HERO_KEY); return HEROES.some(x => x.id === h) ? h : 'river'; } catch (e) { return 'river'; } })();
 const heroDef = () => HEROES.find(h => h.id === hero) || HEROES[0];
