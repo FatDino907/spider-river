@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '12.7';
+const VERSION = '12.8';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -43,6 +43,12 @@ const LEVELS = [
   { id: 'jungle', name: 'Jungle Island', card: ['JUNGLE', 'ISLAND'], col: '#ff9f1c', col2: '#2f9e44', winB: 'JUNGLE ISLAND,', finish: 'VOLCANO TEMPLE!', saveLine: 'The island still needs you!' },
   { id: 'xmas', name: 'Christmas Town', card: ['CHRISTMAS', 'TOWN'], col: '#d6262e', col2: '#1d8f4e', winB: 'CHRISTMAS,', finish: 'DELIVER THE PRESENTS!', saveLine: 'Christmas still needs you!' },
   { id: 'elfst', name: 'Syrup Street Express', card: ['SYRUP STREET', 'EXPRESS'], col: '#2fbf5a', col2: '#d6262e', winB: 'SYRUP STREET,', finish: 'SLEIGH POWER ON!', saveLine: 'Syrup Street still needs you!', xm: 1 },
+  { id: 'rider', name: 'Red Rider Lane', card: ['RED RIDER', 'LANE'], col: '#e8a04a', col2: '#8a3a2a', winB: 'RED RIDER LANE,', finish: 'CHRISTMAS MORNING!', saveLine: 'Red Rider Lane still needs you!', xm: 1 },
+  { id: 'spookymas', name: 'Spooky-Mas Spiral', card: ['SPOOKY-MAS', 'SPIRAL'], col: '#ff8a1a', col2: '#4a1a7a', winB: 'SPOOKY-MAS,', finish: 'SPOOKY-MAS SAVED!', saveLine: 'Spooky-Mas still needs you!', xm: 1 },
+  { id: 'tophat', name: 'Magic Top Hat Trail', card: ['MAGIC TOP HAT', 'TRAIL'], col: '#7fd0ff', col2: '#2a5ab6', winB: 'THE TOP HAT TRAIL,', finish: 'HAPPY BIRTHDAY, SNOW PAL!', saveLine: 'The Top Hat Trail still needs you!', xm: 1 },
+  { id: 'rednose', name: 'Glowing Nose Ridge', card: ['GLOWING NOSE', 'RIDGE'], col: '#ff3a3a', col2: '#3a3a8a', winB: 'GLOWING NOSE RIDGE,', finish: 'THE SLEIGH GOT THROUGH!', saveLine: 'Glowing Nose Ridge still needs you!', xm: 1 },
+  { id: 'workshop', name: 'Elf Toy Workshop', card: ['ELF TOY', 'WORKSHOP'], col: '#d6262e', col2: '#1d8f4e', winB: 'THE WORKSHOP,', finish: 'TOYS DELIVERED!', saveLine: 'The workshop still needs you!', xm: 1, mini: 1 },
+  { id: 'treeclimb', name: 'Giant Tree Climb', card: ['GIANT TREE', 'CLIMB'], col: '#1d8f4e', col2: '#ffd23a', winB: 'THE GIANT TREE,', finish: 'STAR LIT!', saveLine: 'The Giant Tree still needs you!', xm: 1, mini: 1 },
   { id: 'multi', name: 'Multiverse Mashup', card: ['MULTIVERSE', 'MASHUP'], col: '#ff2bd6', col2: '#2f6bff', winB: 'THE MULTIVERSE,', finish: 'MULTIVERSE SAVED!', saveLine: 'The multiverse still needs you!' },
   { id: 'rain', name: 'Misty Rainforest', card: ['MISTY', 'RAINFOREST'], col: '#2fbf6a', col2: '#0f6a7a', winB: 'THE FOREST,', finish: 'YOU SAVED THE FOREST!', saveLine: 'The forest still needs you!' },
   { id: 'peaks', name: 'Power-Up Peaks', card: ['POWER-UP', 'PEAKS'], col: '#ff7a1a', col2: '#b8236a', winB: 'THE PEAKS,', finish: 'POWER LEVEL: LEGENDARY!', saveLine: 'The peaks still need you!' },
@@ -64,7 +70,7 @@ const LEVELS = [
 const isX = () => LEVELS[curLv].id === 'xmas';
 const isM = () => LEVELS[curLv].id === 'multi';
 const isR = () => LEVELS[curLv].id === 'rain', isP = () => LEVELS[curLv].id === 'peaks', isS = () => LEVELS[curLv].id === 'seas', isSp = () => LEVELS[curLv].id === 'space', isDp = () => LEVELS[curLv].id === 'deep', isDn = () => LEVELS[curLv].id === 'dino', isCs = () => LEVELS[curLv].id === 'castle', isN = () => isR() || isP() || isS() || isSp() || isDp() || isDn() || isCs() || NEWW.includes(LEVELS[curLv].id);
-let GK = 1, VMAX = 900; const NEWW = ['space', 'deep', 'dino', 'castle', 'nyc', 'box', 'skate', 'candy', 'blips', 'halloween', 'backrooms', 'swamp', 'toyroom', 'elfst'];
+let GK = 1, VMAX = 900; const NEWW = ['space', 'deep', 'dino', 'castle', 'nyc', 'box', 'skate', 'candy', 'blips', 'halloween', 'backrooms', 'swamp', 'toyroom', 'elfst', 'rider', 'spookymas', 'tophat', 'rednose'];
 const SPRMAP = { peaks: { bot: 'p_bot', goon: 'p_goon', drone: 'p_drone' }, seas: { bot: 's_crab', goon: 's_goon', drone: 's_gull' },  xmas: { bot: 'xtoybot', goon: 'xsnowman_bad', drone: 'xcopter', cat: 'xreindeer', granny: 'xmrsclaus', kid: 'xelf' }, multi: { bot: 'mtv', goon: 'minkblot', drone: 'mscribble', cat: 'mdog', granny: 'mgranny', kid: 'mskater' }, rain: { bot: 'r_litter', goon: 'r_robot', drone: 'r_smog', cat: 'r_fawn', granny: 'r_bear', kid: 'r_owl' } };
 const spr = t => { const m = SPRMAP[LEVELS[curLv].id], v = m && m[t]; return (v && (IMG[v] || LI(v))) || IMG[t]; };
 let curDim = 0, glitchT = 0, RIFTS = [];
@@ -4915,7 +4921,7 @@ function startLevel(i, skip) {
   if (id === 'halloween' && !skip) { openCostume(li); return; }
   if (id === 'skate' && !skip) { pendingLv = li; loadLvArt('skate'); state = 'ride'; ptrs.clear(); musicStop(); return; }
   if (LV_ART[id]) { loadLvArt(id); if (artProgress(id) < 1) { LOADING = { li, id, t0: performance.now() }; state = 'loading'; ptrs.clear(); musicStop(); return; } }
-  curLv = li; newGame();
+  curLv = li; if (id === 'workshop' && typeof beginWork === 'function') { beginWork(); return; } if (id === 'treeclimb' && typeof beginTree === 'function') { beginTree(); return; } newGame();
 }
 function loadingTick() {
   const L = LOADING; if (!L) { state = 'title'; return; }
@@ -5116,6 +5122,7 @@ function down(e) {
   if (state === 'snow') { snowDown(e, p); return; }
   if (state === 'tower') { towerDown(e, p); return; }
   if (state === 'raft') { raftDown(e, p); return; }
+  if (state === 'xwork' || state === 'xtree') { if (!e.__tap && near(p, MUTE(), 8)) { muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (er) { } return; } if (state === 'xwork') workDown(e, p); else treeDown(e, p); return; }
   if (state === 'title' && !e.__tap) { ptrs.set(e.pointerId, 'ui'); TDRAG = { id: e.pointerId, y0: p.y, sy: TSY, ly: p.y, lt: performance.now(), v: 0, moved: false, stop: Math.abs(TSV) > 60 }; TSV = 0; return; }
   if (state === 'title') { const L = titleLayout(); if (inR(p, L.bonus2)) { startTower(); return; } if (inR(p, L.bonus3)) { startRaft(); return; } if (inR(p, { x: L.treeB.x - 6, y: L.treeB.y - 6, w: 56, h: 66 })) { openTree(0); return; } if (inR(p, { x: L.petB.x - 6, y: L.petB.y - 6, w: 56, h: 66 })) { openTree(1); return; } if (inR(p, L.suit)) { SFX.click(); openSuit(); return; } if (inR(p, { x: L.heroB.x - 3, y: L.heroB.y - 3, w: L.heroB.w + 6, h: L.heroB.h + 8 })) { SFX.click(); openHeroes(); return; } if (L.bonus && inR(p, { x: L.bonus.x - 3, y: L.bonus.y - 3, w: L.bonus.w + 6, h: L.bonus.h + 8 })) { startSnow(); return; } for (const c of L.cards) if (inR(p, { x: c.x - 3, y: c.y - 3, w: c.w + 6, h: c.h + 8 })) { startLevel(c.i); return; } return; }
   if (state === 'pause') { ptrs.set(e.pointerId, 'ui'); pauseTap(p); return; }
