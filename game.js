@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '12.6';
+const VERSION = '12.7';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -42,6 +42,7 @@ const LEVELS = [
   { id: 'ketchikan', name: 'Ketchikan, AK', card: ['KETCHIKAN,', 'ALASKA'], col: '#1fb5a6', col2: '#c0262d', winB: 'KETCHIKAN,', finish: 'KETCHIKAN SAVED!', saveLine: 'Ketchikan still needs you!' },
   { id: 'jungle', name: 'Jungle Island', card: ['JUNGLE', 'ISLAND'], col: '#ff9f1c', col2: '#2f9e44', winB: 'JUNGLE ISLAND,', finish: 'VOLCANO TEMPLE!', saveLine: 'The island still needs you!' },
   { id: 'xmas', name: 'Christmas Town', card: ['CHRISTMAS', 'TOWN'], col: '#d6262e', col2: '#1d8f4e', winB: 'CHRISTMAS,', finish: 'DELIVER THE PRESENTS!', saveLine: 'Christmas still needs you!' },
+  { id: 'elfst', name: 'Syrup Street Express', card: ['SYRUP STREET', 'EXPRESS'], col: '#2fbf5a', col2: '#d6262e', winB: 'SYRUP STREET,', finish: 'SLEIGH POWER ON!', saveLine: 'Syrup Street still needs you!', xm: 1 },
   { id: 'multi', name: 'Multiverse Mashup', card: ['MULTIVERSE', 'MASHUP'], col: '#ff2bd6', col2: '#2f6bff', winB: 'THE MULTIVERSE,', finish: 'MULTIVERSE SAVED!', saveLine: 'The multiverse still needs you!' },
   { id: 'rain', name: 'Misty Rainforest', card: ['MISTY', 'RAINFOREST'], col: '#2fbf6a', col2: '#0f6a7a', winB: 'THE FOREST,', finish: 'YOU SAVED THE FOREST!', saveLine: 'The forest still needs you!' },
   { id: 'peaks', name: 'Power-Up Peaks', card: ['POWER-UP', 'PEAKS'], col: '#ff7a1a', col2: '#b8236a', winB: 'THE PEAKS,', finish: 'POWER LEVEL: LEGENDARY!', saveLine: 'The peaks still need you!' },
@@ -63,7 +64,7 @@ const LEVELS = [
 const isX = () => LEVELS[curLv].id === 'xmas';
 const isM = () => LEVELS[curLv].id === 'multi';
 const isR = () => LEVELS[curLv].id === 'rain', isP = () => LEVELS[curLv].id === 'peaks', isS = () => LEVELS[curLv].id === 'seas', isSp = () => LEVELS[curLv].id === 'space', isDp = () => LEVELS[curLv].id === 'deep', isDn = () => LEVELS[curLv].id === 'dino', isCs = () => LEVELS[curLv].id === 'castle', isN = () => isR() || isP() || isS() || isSp() || isDp() || isDn() || isCs() || NEWW.includes(LEVELS[curLv].id);
-let GK = 1, VMAX = 900; const NEWW = ['space', 'deep', 'dino', 'castle', 'nyc', 'box', 'skate', 'candy', 'blips', 'halloween', 'backrooms', 'swamp', 'toyroom'];
+let GK = 1, VMAX = 900; const NEWW = ['space', 'deep', 'dino', 'castle', 'nyc', 'box', 'skate', 'candy', 'blips', 'halloween', 'backrooms', 'swamp', 'toyroom', 'elfst'];
 const SPRMAP = { peaks: { bot: 'p_bot', goon: 'p_goon', drone: 'p_drone' }, seas: { bot: 's_crab', goon: 's_goon', drone: 's_gull' },  xmas: { bot: 'xtoybot', goon: 'xsnowman_bad', drone: 'xcopter', cat: 'xreindeer', granny: 'xmrsclaus', kid: 'xelf' }, multi: { bot: 'mtv', goon: 'minkblot', drone: 'mscribble', cat: 'mdog', granny: 'mgranny', kid: 'mskater' }, rain: { bot: 'r_litter', goon: 'r_robot', drone: 'r_smog', cat: 'r_fawn', granny: 'r_bear', kid: 'r_owl' } };
 const spr = t => { const m = SPRMAP[LEVELS[curLv].id], v = m && m[t]; return (v && (IMG[v] || LI(v))) || IMG[t]; };
 let curDim = 0, glitchT = 0, RIFTS = [];
@@ -87,7 +88,7 @@ const MPAL = [
 ];
 const MCAPS = ['MEANWHILE...', 'LATER...', 'SUDDENLY!', 'IN ANOTHER DIMENSION...', 'TO BE CONTINUED...', 'EARTH-616... JUST KIDDING!'];
 const LV_KEY = 'spider-river-levels-v1';
-const freshLv = () => ({ neon: { pages: 0, best: 0, done: 0 }, ketchikan: { pages: 0, best: 0, done: 0 }, jungle: { pages: 0, best: 0, done: 0 }, xmas: { pages: 0, best: 0, done: 0 }, multi: { pages: 0, best: 0, done: 0 }, rain: { pages: 0, best: 0, done: 0 }, peaks: { pages: 0, best: 0, done: 0 }, seas: { pages: 0, best: 0, done: 0 }, space: { pages: 0, best: 0, done: 0 }, deep: { pages: 0, best: 0, done: 0 }, dino: { pages: 0, best: 0, done: 0 }, castle: { pages: 0, best: 0, done: 0 }, nyc: { pages: 0, best: 0, done: 0 }, box: { pages: 0, best: 0, done: 0 }, skate: { pages: 0, best: 0, done: 0 }, candy: { pages: 0, best: 0, done: 0 }, blips: { pages: 0, best: 0, done: 0 }, halloween: { pages: 0, best: 0, done: 0 }, snow: { pages: 0, best: 0, done: 0, medal: 0 }, backrooms: { pages: 0, best: 0, done: 0 }, swamp: { pages: 0, best: 0, done: 0 }, toyroom: { pages: 0, best: 0, done: 0 }, tower: { pages: 0, best: 0, done: 0 }, raft: { pages: 0, best: 0, done: 0 } });
+const freshLv = () => ({ neon: { pages: 0, best: 0, done: 0 }, ketchikan: { pages: 0, best: 0, done: 0 }, jungle: { pages: 0, best: 0, done: 0 }, xmas: { pages: 0, best: 0, done: 0 }, multi: { pages: 0, best: 0, done: 0 }, rain: { pages: 0, best: 0, done: 0 }, peaks: { pages: 0, best: 0, done: 0 }, seas: { pages: 0, best: 0, done: 0 }, space: { pages: 0, best: 0, done: 0 }, deep: { pages: 0, best: 0, done: 0 }, dino: { pages: 0, best: 0, done: 0 }, castle: { pages: 0, best: 0, done: 0 }, nyc: { pages: 0, best: 0, done: 0 }, box: { pages: 0, best: 0, done: 0 }, skate: { pages: 0, best: 0, done: 0 }, candy: { pages: 0, best: 0, done: 0 }, blips: { pages: 0, best: 0, done: 0 }, halloween: { pages: 0, best: 0, done: 0 }, snow: { pages: 0, best: 0, done: 0, medal: 0 }, backrooms: { pages: 0, best: 0, done: 0 }, swamp: { pages: 0, best: 0, done: 0 }, toyroom: { pages: 0, best: 0, done: 0 }, tower: { pages: 0, best: 0, done: 0 }, raft: { pages: 0, best: 0, done: 0 }, elfst: { pages: 0, best: 0, done: 0 }, rider: { pages: 0, best: 0, done: 0 }, spookymas: { pages: 0, best: 0, done: 0 }, tophat: { pages: 0, best: 0, done: 0 }, rednose: { pages: 0, best: 0, done: 0 }, workshop: { pages: 0, best: 0, done: 0 }, treeclimb: { pages: 0, best: 0, done: 0 } });
 function loadLv() { let s = null; try { s = JSON.parse(localStorage.getItem(LV_KEY)); } catch (e) { s = null; } const f = freshLv(); if (s && typeof s === 'object') for (const k in f) if (s[k]) f[k] = { pages: Math.min(6, +s[k].pages || 0), best: +s[k].best || 0, done: s[k].done ? 1 : 0, medal: Math.min(3, +s[k].medal || 0) }; return f; }
 let curLv = 0;
 const LVIMG = {};
@@ -272,7 +273,7 @@ function genLevel() {
   B = []; TOK = []; EN = []; CIV = []; PAGES = []; HEARTS = []; ANCH = []; SECTIONS = []; DECO = []; secShown = -1; secMsg = null;
   const id = LEVELS[curLv].id; peaksReset(); GK = id === 'space' ? 0.55 : id === 'deep' ? 0.6 : 1; VMAX = id === 'deep' ? 320 : 900; BOSS = null; RUNK = id === 'skate' ? (skRide === 'board' ? 1.25 : 1.12) : 1;
   if (id === 'neon') { rnd = qs.has('seed') ? mulberry(+qs.get('seed')) : Math.random; LVLEN = LEVEL_LEN; genNeon(); }
-  else { rnd = mulberry(4242 + curLv * 77); loadLvArt(id); if (id === 'ketchikan') genKetchikan(); else if (id === 'xmas') genXmas(); else if (id === 'multi') genMulti(); else if (id === 'rain') genRain(); else if (id === 'peaks') genPeaks(); else if (id === 'seas') genSeas(); else if (id === 'space') genSpace(); else if (id === 'deep') genDeep(); else if (id === 'dino') genDino(); else if (id === 'castle') genCastle(); else if (id === 'nyc') genNyc(); else if (id === 'box') genBox(); else if (id === 'skate') genSkate(); else if (id === 'candy') genCandy(); else if (id === 'blips') genBlips(); else if (id === 'halloween') genHw(); else if (id === 'backrooms') genBr(); else if (id === 'swamp') genSw(); else if (id === 'toyroom') genTy(); else genJungle(); }
+  else { rnd = mulberry(4242 + curLv * 77); loadLvArt(id); if (id === 'ketchikan') genKetchikan(); else if (id === 'xmas') genXmas(); else if (id === 'multi') genMulti(); else if (id === 'rain') genRain(); else if (id === 'peaks') genPeaks(); else if (id === 'seas') genSeas(); else if (id === 'space') genSpace(); else if (id === 'deep') genDeep(); else if (id === 'dino') genDino(); else if (id === 'castle') genCastle(); else if (id === 'nyc') genNyc(); else if (id === 'box') genBox(); else if (id === 'skate') genSkate(); else if (id === 'candy') genCandy(); else if (id === 'blips') genBlips(); else if (id === 'halloween') genHw(); else if (id === 'backrooms') genBr(); else if (id === 'swamp') genSw(); else if (id === 'toyroom') genTy(); else if (XMW.includes(id)) genXM(id); else genJungle(); }
   populate(id !== 'neon');
   if (id === 'candy') CANDY_GOAL = Math.max(30, Math.min(60, Math.round(TOK.length * 0.3)));
   if (id === 'xmas' || id === 'multi' || id === 'rain' || id === 'peaks' || id === 'seas' || NEWW.includes(id)) EN = EN.filter(e => e.x < (id === 'castle' || id === 'candy' || id === 'blips' ? LVLEN : finishX - 150));
