@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '12.13';
+const VERSION = '12.14';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -70,7 +70,7 @@ const LEVELS = [
 // ---------- v12.12: seasonal levels ----------
 // Flip a flag to true to bring that holiday level back (e.g. halloween: true in October).
 // Add future holiday levels here too, e.g. newyear: false  (and map its level id below).
-const SEASONAL_LEVELS = { halloween: false };
+const SEASONAL_LEVELS = { halloween: false, newYears2027: true }; // newYears2027: true = the 2026 → 2027 Midnight Harbor New Year's level is showing
 const SEASONAL_OF = { halloween: 'halloween' }; // level id -> seasonal flag
 const isActiveLv = id => !(id in SEASONAL_OF) || SEASONAL_LEVELS[SEASONAL_OF[id]] !== false;
 const ACTIVE_LV = LEVELS.map((l, i) => i).filter(i => isActiveLv(LEVELS[i].id)); // LEVELS indices still in play
@@ -4765,7 +4765,7 @@ function fitComic(t, x, y, maxW, size, fill, rot) {
 }
 function titleLayout() {
   const NL = ACTIVE_LV.length, NB = 3, cx = W / 2, gap = 8, cols = 3, rows = Math.ceil((NL + NB) / cols);
-  const r = Math.min(70, H * 0.075), cy0 = r * 1.3 + 10, ty0 = cy0 + r * 1.3 + 22, cardY0 = ty0 + 58, ch = 124;
+  const r = Math.min(70, H * 0.075), cy0 = r * 1.3 + 10, ty0 = cy0 + r * 1.3 + 22, NYB = (SEASONAL_LEVELS.newYears2027 === true ? 116 : 0), cardY0 = ty0 + 58 + NYB, ch = 124; // v12.14: NYB = space for the seasonal New Year's banner
   const cw = Math.min(122, (W - 22 - (cols - 1) * gap) / cols), x0 = cx - (cols * cw + (cols - 1) * gap) / 2;
   const suitY0 = cardY0 + rows * ch + (rows - 1) * gap + 14, contentH = suitY0 + 50 + 26 + 5 * 17 + 44;
   TSMAX = Math.max(0, contentH - H); TSY = Math.max(0, Math.min(TSMAX, TSY)); const o = -TSY;
