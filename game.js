@@ -3,7 +3,7 @@
 const HERO_NAME = 'Spider-River';   // hero name shown on the title screen
 const KID_NAME  = 'River';          // used in "You saved the city, River!"
 // ==================================
-const VERSION = '12.11';
+const VERSION = '12.12';
 const RESCUE_GOAL = 6;        // people to save across the city
 const LEVEL_LEN = 12000;      // city length in pixels (finish line)
 const GRAV = 1220, RUN = 152, FEET = 40, R = 26, MAXV = 620;
@@ -67,6 +67,15 @@ const LEVELS = [
   { id: 'toyroom', name: 'Giant Toy Room', card: ['GIANT', 'TOY ROOM'], col: '#ff9ac8', col2: '#3a9bff', winB: 'THE GIANT TOY ROOM,', finish: 'YOU REACHED THE TOY CHEST!', saveLine: 'The Giant Toy Room still needs you!' },
   { id: 'castle', name: 'Final Boss Castle', card: ['FINAL BOSS', 'CASTLE'], col: '#8a2be2', col2: '#2a1148', winB: 'THE CASTLE,', finish: 'THE GLOOM KING FALLS!', saveLine: 'The castle still needs you!' },
 ];
+// ---------- v12.12: seasonal levels ----------
+// Flip a flag to true to bring that holiday level back (e.g. halloween: true in October).
+// Add future holiday levels here too, e.g. newyear: false  (and map its level id below).
+const SEASONAL_LEVELS = { halloween: false };
+const SEASONAL_OF = { halloween: 'halloween' }; // level id -> seasonal flag
+const isActiveLv = id => !(id in SEASONAL_OF) || SEASONAL_LEVELS[SEASONAL_OF[id]] !== false;
+const ACTIVE_LV = LEVELS.map((l, i) => i).filter(i => isActiveLv(LEVELS[i].id)); // LEVELS indices still in play
+const lvNum = i => { const k = ACTIVE_LV.indexOf(i); return k >= 0 ? k + 1 : i + 1; }; // display number among active worlds
+const nextActiveLv = i => { const n = LEVELS.length; for (let k = 1; k <= n; k++) { const j = ((i + k) % n + n) % n; if (isActiveLv(LEVELS[j].id)) return j; } return i; };
 const isX = () => LEVELS[curLv].id === 'xmas';
 const isM = () => LEVELS[curLv].id === 'multi';
 const isR = () => LEVELS[curLv].id === 'rain', isP = () => LEVELS[curLv].id === 'peaks', isS = () => LEVELS[curLv].id === 'seas', isSp = () => LEVELS[curLv].id === 'space', isDp = () => LEVELS[curLv].id === 'deep', isDn = () => LEVELS[curLv].id === 'dino', isCs = () => LEVELS[curLv].id === 'castle', isN = () => isR() || isP() || isS() || isSp() || isDp() || isDn() || isCs() || NEWW.includes(LEVELS[curLv].id);
@@ -2700,7 +2709,7 @@ function drawBossBar() {
 }
 // ----- the grand finale -----
 function finalLines() {
-  const all = LEVELS.every(l => lvStore[l.id].done), n = LEVELS.length;
+  const all = ACTIVE_LV.every(i => lvStore[LEVELS[i].id].done), n = ACTIVE_LV.length;
   return all ? ['ALL ' + n + ' WORLDS SAVED!', 'RIVER IS THE ULTIMATE', 'SPIDER HERO!'] : ['THE GLOOM KING IS BEATEN!', 'SAVE ALL ' + n + ' WORLDS TO BECOME', 'THE ULTIMATE SPIDER HERO!'];
 }
 function finalText() { const L = finalLines(); return L[0] + ' ' + L[1] + ' ' + L[2]; }
@@ -2719,7 +2728,7 @@ function credTextG(g, t, x, y, size, fill) {
 }
 function buildCredits() { // rendered once into an offscreen strip, then just slid up each frame
   const lines = [['STARRING', 15, '#d9c7ff'], ['RIVER', 40, '#ffde3b'], ['AS THE ULTIMATE SPIDER HERO', 13, '#ffffff'], ['', 14], ['WORLDS SAVED', 17, '#7be0ff']];
-  LEVELS.forEach((l, i) => lines.push([(lvStore[l.id].done ? '★ ' : '☆ ') + (i + 1) + '  ' + l.name.toUpperCase(), 14, lvStore[l.id].done ? '#7dff8a' : '#b9a8d8']));
+  ACTIVE_LV.map(i => LEVELS[i]).forEach((l, i) => lines.push([(lvStore[l.id].done ? '★ ' : '☆ ') + (i + 1) + '  ' + l.name.toUpperCase(), 14, lvStore[l.id].done ? '#7dff8a' : '#b9a8d8']));
   lines.push(['', 14], ['STATS', 17, '#7be0ff'], ['PEOPLE SAVED ' + stats.saved + ' / ' + RESCUE_GOAL, 14, '#ffffff'], ['BAD GUYS WEBBED ' + stats.beaten, 14, '#ffffff'], ['', 14], ['THANKS FOR PLAYING!', 20, '#ff2e5f'], ['THE END', 36, '#ffde3b']);
   let tot = 0; for (const l of lines) tot += l[1] + 14;
   const k = Math.min(2, DPR * S), cw = W - 36, pad = 30, c = document.createElement('canvas'); c.width = Math.ceil(cw * k); c.height = Math.ceil((tot + 2 * pad) * k); const g = c.getContext('2d'); g.scale(k, k);
@@ -2741,7 +2750,7 @@ function drawFinal() {
   drawConf();
   const s = Math.min(1, endT * 2.5), cy = 64, pr = 46 * s;
   { const pi = portraitImg(); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, W / 2 - pr, cy - pr, 2 * pr, 2 * pr); ctx.restore(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffde3b'; ctx.beginPath(); ctx.arc(W / 2, cy, Math.max(0, pr + 3 * Math.sin(T * 6)), 0, 7); ctx.stroke(); }
-  const L = finalLines(), all = LEVELS.every(l => lvStore[l.id].done), wob = Math.sin(T * 5) * 0.012;
+  const L = finalLines(), all = ACTIVE_LV.every(i => lvStore[LEVELS[i].id].done), wob = Math.sin(T * 5) * 0.012;
   fitComic(L[0], W / 2, 146, W - 24, 32 * s + 1, all ? '#7dff8a' : '#ffde3b', -0.04 + wob);
   fitComic(L[1], W / 2, 183, W - 24, 24 * s + 1, '#ffffff', -0.03 + wob);
   fitComic(L[2], W / 2, 222, W - 24, 34 * s + 1, '#ff2e5f', -0.05 + wob);
@@ -4726,7 +4735,7 @@ function checkSection() {
 const PAUSEB = () => ({ x: W - 80, y: 30, r: 22 });
 function drawPauseBtn() { const p = PAUSEB(); ctx.fillStyle = 'rgba(20,8,24,.6)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(p.x - 7, p.y - 9, 5, 18); ctx.fillRect(p.x + 2, p.y - 9, 5, 18); }
 function worldPill() {
-  const lv = LEVELS[curLv], text = 'WORLD ' + (curLv + 1) + ' · ' + lv.name.toUpperCase();
+  const lv = LEVELS[curLv], text = 'WORLD ' + lvNum(curLv) + ' · ' + lv.name.toUpperCase();
   ctx.font = '900 13px "Arial Black", Impact, sans-serif'; const w = ctx.measureText(text).width + 28, x = W / 2 - w / 2, y = 108;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(x + 2, y + 3, w, 24, 12); ctx.fill();
   const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, lv.col); g.addColorStop(1, lv.col2); ctx.fillStyle = g; rrect(x, y, w, 24, 12); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140818'; ctx.stroke();
@@ -4755,14 +4764,14 @@ function fitComic(t, x, y, maxW, size, fill, rot) {
   comicText(t, x, y, sz, fill, rot);
 }
 function titleLayout() {
-  const NL = LEVELS.length, NB = 3, cx = W / 2, gap = 8, cols = 3, rows = Math.ceil((NL + NB) / cols);
+  const NL = ACTIVE_LV.length, NB = 3, cx = W / 2, gap = 8, cols = 3, rows = Math.ceil((NL + NB) / cols);
   const r = Math.min(70, H * 0.075), cy0 = r * 1.3 + 10, ty0 = cy0 + r * 1.3 + 22, cardY0 = ty0 + 58, ch = 124;
   const cw = Math.min(122, (W - 22 - (cols - 1) * gap) / cols), x0 = cx - (cols * cw + (cols - 1) * gap) / 2;
   const suitY0 = cardY0 + rows * ch + (rows - 1) * gap + 14, contentH = suitY0 + 50 + 26 + 5 * 17 + 44;
   TSMAX = Math.max(0, contentH - H); TSY = Math.max(0, Math.min(TSMAX, TSY)); const o = -TSY;
   const cy = cy0 + o, ty = ty0 + o, cardY = cardY0 + o;
   const slot = i => ({ x: x0 + (i % cols) * (cw + gap), y: cardY + Math.floor(i / cols) * (ch + gap), w: cw, h: ch });
-  const cards = LEVELS.map((lv, i) => Object.assign({ i }, slot(i)));
+  const cards = ACTIVE_LV.map((li, k) => Object.assign({ i: li, n: k + 1 }, slot(k)));
   const heroB = { x: cx - r * 1.2, y: o, w: r * 2.4, h: cy0 + r + 22 };
   const suit = { x: cx - 100, y: suitY0 + o, w: 200, h: 50 };
   return { cx, cy, r, ty, cards, heroB, suit, play: cards[0], dense: true, compact: false, bonus: slot(NL), bonus2: slot(NL + 1), bonus3: slot(NL + 2), treeB: { x: cx - r * 1.2 - 64, y: cy - 22, w: 44, h: 44 }, petB: { x: cx + r * 1.2 + 20, y: cy - 22, w: 44, h: 44 }, scrollMax: TSMAX };
@@ -4782,7 +4791,7 @@ function drawTitle() {
     cardBody(c, y, lv.col, lv.col2);
     if (L.compact) {
       const th = c.h - 17 - 37, ccx = c.x + c.w / 2;
-      ctx.font = '900 10px "Arial Black", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('LEVEL ' + (c.i + 1), ccx, y + 9);
+      ctx.font = '900 10px "Arial Black", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('LEVEL ' + (c.n || c.i + 1), ccx, y + 9);
       cardThumb(c.i, c.x + 5, y + 16, c.w - 10, th);
       ctx.fillStyle = 'rgba(20,8,24,.75)'; rrect(c.x + c.w - 43, y + 16 + th - 17, 35, 13, 6); ctx.fill(); ctx.drawImage(PAGE, c.x + c.w - 40, y + 16 + th - 16, 9, 11); ctx.font = '900 10px "Arial Black", Impact, sans-serif'; ctx.fillStyle = st.pages >= 6 ? '#7dff8a' : '#fff'; ctx.textAlign = 'left'; ctx.fillText(st.pages + '/6', c.x + c.w - 28, y + 16 + th - 10);
       ctx.fillStyle = '#ffde3b'; ctx.strokeStyle = '#140818'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x + 17, y + 16 + th - 11, 8.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#140818'; ctx.beginPath(); ctx.moveTo(c.x + 14.5, y + 16 + th - 15.5); ctx.lineTo(c.x + 21, y + 16 + th - 11); ctx.lineTo(c.x + 14.5, y + 16 + th - 6.5); ctx.fill();
@@ -4791,7 +4800,7 @@ function drawTitle() {
     } else {
     const tb = y + c.h - 58, th = tb - (y + 18);
     cardThumb(c.i, c.x + 6, y + 18, c.w - 12, th);
-    ctx.font = '900 10px "Arial Black", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('LEVEL ' + (c.i + 1), c.x + c.w / 2, y + 10);
+    ctx.font = '900 10px "Arial Black", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('LEVEL ' + (c.n || c.i + 1), c.x + c.w / 2, y + 10);
     ctx.fillStyle = 'rgba(20,8,24,.72)'; rrect(c.x + c.w - 44, tb - 17, 36, 14, 6); ctx.fill(); ctx.drawImage(PAGE, c.x + c.w - 41, tb - 16, 10, 12); ctx.font = '900 10px "Arial Black", Impact, sans-serif'; ctx.fillStyle = st.pages >= 6 ? '#7dff8a' : '#fff'; ctx.textAlign = 'left'; ctx.fillText(st.pages + '/6', c.x + c.w - 29, tb - 10);
     fitComic(lv.card[0], c.x + c.w / 2, tb + 10, c.w - 10, lv.card[0].length > 7 ? 13 : 16, '#ffffff'); fitComic(lv.card[1], c.x + c.w / 2, tb + 24, c.w - 10, 12, '#ffde3b');
     if (st.done) { ctx.fillStyle = '#7dff8a'; ctx.beginPath(); ctx.arc(c.x + c.w - 10, y + 10, 10, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#140818'; ctx.stroke(); comicText('✓', c.x + c.w - 10, y + 11, 12, '#140818'); }
@@ -4863,7 +4872,7 @@ function drawEnd() {
   if (isCs()) drawEndBack(); else drawWorld();
   ctx.fillStyle = 'rgba(12,4,24,.72)'; ctx.fillRect(0, 0, W, H);
   drawConf();
-  const win = state === 'win', L = endLayout(), cy = L.cy, s = Math.min(1, endT * 3), lv = LEVELS[curLv], last = curLv === LEVELS.length - 1;
+  const win = state === 'win', L = endLayout(), cy = L.cy, s = Math.min(1, endT * 3), lv = LEVELS[curLv], last = curLv === ACTIVE_LV[ACTIVE_LV.length - 1];
   const pr = (L.compact ? 54 : 64) * s;
   { const pi = portraitImg(); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.clip(); if (ok(pi)) ctx.drawImage(pi, W / 2 - pr, cy - pr, 2 * pr, 2 * pr); ctx.restore(); ctx.lineWidth = 5; ctx.strokeStyle = win ? '#ffde3b' : '#ff2e5f'; ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.stroke(); }
   const d = L.compact ? 0.86 : 1;
@@ -4880,7 +4889,7 @@ function drawEnd() {
     ctx.font = 'bold 12px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#f3e6ff'; ctx.fillText('saved to your stash  (' + ward.tokens + ' tokens · ' + ward.pages + ' pages)', W / 2, by + 22); ctx.globalAlpha = 1;
   }
   const hy = Math.min(by + 48, L.big.y - 18);
-  if (win && last && LEVELS.every(l => lvStore[l.id].done)) comicText('ALL ' + LEVELS.length + ' WORLDS SAVED!', W / 2, hy, 20 + Math.sin(T * 8) * 1.5, '#7dff8a', -0.05);
+  if (win && last && ACTIVE_LV.every(i => lvStore[LEVELS[i].id].done)) comicText('ALL ' + ACTIVE_LV.length + ' WORLDS SAVED!', W / 2, hy, 20 + Math.sin(T * 8) * 1.5, '#7dff8a', -0.05);
   else if (win && isP()) comicText('★ LEGENDARY! ★', W / 2, hy, 21 + Math.sin(T * 8) * 1.5, '#ffb13b', -0.05);
   else if (win && isS()) comicText('★ CAPTAIN RIVER! ★', W / 2, hy, 21 + Math.sin(T * 8) * 1.5, '#ffd23a', -0.05);
   else if (win && isSp()) comicText('★ SPACE HERO! ★', W / 2, hy, 21 + Math.sin(T * 8) * 1.5, '#7fe9ff', -0.05);
@@ -4909,13 +4918,13 @@ function drawEnd() {
 function pauseLayout() { const cx = W / 2, y = H * 0.34; return { resume: { x: cx - 120, y: y + 30, w: 240, h: 60 }, restart: { x: cx - 120, y: y + 106, w: 240, h: 52 }, levels: { x: cx - 120, y: y + 174, w: 240, h: 52 } }; }
 function drawPause() {
   drawWorld(); ctx.fillStyle = 'rgba(12,4,24,.7)'; ctx.fillRect(0, 0, W, H);
-  const L = pauseLayout(); comicText('PAUSED', W / 2, H * 0.34 - 20, 44, '#ffde3b', -0.04); comicText('WORLD ' + (curLv + 1) + ': ' + LEVELS[curLv].name.toUpperCase(), W / 2, H * 0.34 + 10, 15, '#ffffff');
+  const L = pauseLayout(); comicText('PAUSED', W / 2, H * 0.34 - 20, 44, '#ffde3b', -0.04); comicText('WORLD ' + lvNum(curLv) + ': ' + LEVELS[curLv].name.toUpperCase(), W / 2, H * 0.34 + 10, 15, '#ffffff');
   smallBtn(L.resume, '▶ RESUME', '#2fbf4a'); smallBtn(L.restart, '↺ RESTART', '#9b2cff'); smallBtn(L.levels, 'PICK A WORLD', '#ff9f1c');
   drawMute();
 }
 let LOADING = null;
 function startLevel(i, skip) {
-  const li = ((i % LEVELS.length) + LEVELS.length) % LEVELS.length, id = LEVELS[li].id; SFX.click();
+  let li = ((i % LEVELS.length) + LEVELS.length) % LEVELS.length; if (!isActiveLv(LEVELS[li].id)) li = nextActiveLv(li); const id = LEVELS[li].id; SFX.click();
   if (id !== 'halloween') COST = null; ALLY = []; BRK = { n: 0, t: -9 }; petReset(); RW = null;
   if (NEWW.includes(id)) evictArt(id);
   if (id === 'halloween' && !skip) { openCostume(li); return; }
@@ -5204,4 +5213,4 @@ function frame(now) {
 resize(); requestAnimationFrame(frame);
 setTimeout(() => { loadLvArt('ketchikan'); loadLvArt('jungle'); loadLvArt('xmas'); loadLvArt('multi'); }, 600); setTimeout(() => loadLvArt('rain'), 2200); setTimeout(() => loadLvArt('peaks'), 3200); setTimeout(() => loadLvArt('seas'), 4200); // prefetch world art for the title cards
 setTimeout(() => loadLvArt('thumbs'), 700);
-window.__game = { get TW() { return TW; }, get RF() { return RF; }, startTower, startRaft, raftGo, raftHop, twZip, get TSY() { return TSY; }, set TSY(v) { TSY = v; }, get TSMAX() { return TSMAX; }, HEROES, setHero, get RW() { return RW; }, get PET() { return PET; }, get tree() { return tree; }, openTree, hurt, treeLayout, treeTap, petReset, rwTop, get BRK() { return BRK; }, get SN() { return SN; }, startSnow, beginSnow, snowJump, SNB, SN_SECS, SNOW_LEN, snowGen, TRB, get COST() { return COST; }, pickCostume, COSTS, get ALLY() { return ALLY; }, TRK, skPress, get trKeys() { return trKeys; }, input, get skRide() { return skRide; }, pickRide, get CANDY_GOAL() { return CANDY_GOAL; }, get RUNK() { return RUNK; }, stepTooth11, TRICKS, render, setStateDbg: (s, e) => { state = s; endT = e === undefined ? 3 : e; }, artProgress, LVFAIL, get LOADING() { return LOADING; }, loadingBack, drawEndBack, zap, lvImgs: () => Object.fromEntries(Object.entries(LVIMG).map(([k, i]) => [k, i.naturalWidth])), get DECO() { return DECO; }, fxSet: (k, v) => { if (k === 'impactT') impactT = v; else if (k === 'powerT') powerT = v; else if (k === 'shakeT') shakeT = v; }, get powerT() { return powerT; }, get shakeT() { return shakeT; }, get impactT() { return impactT; }, powerUp, peaksHit, get pwTok() { return pwTok; }, get MSH() { return MSH; }, hollowK: x => hollowK(x), get HOL() { return HOL; }, get hero() { return hero; }, setHero, HEROES, openHeroes, closeHeroes, heroLayout, heroTap, get HIMG() { return HIMG; }, get P() { return P; }, get RIFTS() { return RIFTS; }, get curDim() { return curDim; }, get stats() { return stats; }, get state() { return state; }, get EN() { return EN; }, get CIV() { return CIV; }, get TOK() { return TOK; }, get PAGES() { return PAGES; }, get ANCH() { return ANCH; }, get B() { return B; }, get camX() { return camX; }, get ptrs() { return [...ptrs.entries()]; }, roofAt: x => roofAt(x), get H() { return H; }, get W() { return W; }, newGame, endGame, HERO_NAME, VERSION, get ward() { return ward; }, get suitAcc() { return suitAcc; }, openSuit, closeSuit, suitLayout, titleLayout, endLayout, unlockAcc, curKey, AVC, ACCS, get best() { return best; }, moveDir, pickAnchor: d => pickAnchor(d), get suitModal() { return suitModal; }, resetProgress, PADL, PADR, JUMPB, SWINGB, ZAPB, setWard(w) { ward = Object.assign(ward, w); saveWard(); }, LEVELS, get curLv() { return curLv; }, setLevel(i) { curLv = i; }, startLevel, toTitle, pauseGame, pauseLayout, get lvStore() { return lvStore; }, get SECTIONS() { return SECTIONS; }, get DECO() { return DECO; }, get finishX() { return finishX; }, get LVLEN() { return LVLEN; }, get LVIMG() { return LVIMG; }, get mus() { return mus; }, step: dt => step(dt), get endT() { return endT; }, get GK() { return GK; }, get VMAX() { return VMAX; }, get BOSS() { return BOSS; }, bossDamage, finalText, finalLines, startBoss, finalTap, hurt, get FXn() { return FX.length; }, consts: { RUN_R, RUN_L, GRAV, MAXV, JUMP_V, DJUMP_V, CAM_X } };
+window.__game = { get TW() { return TW; }, get RF() { return RF; }, startTower, startRaft, raftGo, raftHop, twZip, get TSY() { return TSY; }, set TSY(v) { TSY = v; }, get TSMAX() { return TSMAX; }, HEROES, setHero, get RW() { return RW; }, get PET() { return PET; }, get tree() { return tree; }, openTree, hurt, treeLayout, treeTap, petReset, rwTop, get BRK() { return BRK; }, get SN() { return SN; }, startSnow, beginSnow, snowJump, SNB, SN_SECS, SNOW_LEN, snowGen, TRB, get COST() { return COST; }, pickCostume, COSTS, get ALLY() { return ALLY; }, TRK, skPress, get trKeys() { return trKeys; }, input, get skRide() { return skRide; }, pickRide, get CANDY_GOAL() { return CANDY_GOAL; }, get RUNK() { return RUNK; }, stepTooth11, TRICKS, render, setStateDbg: (s, e) => { state = s; endT = e === undefined ? 3 : e; }, artProgress, LVFAIL, get LOADING() { return LOADING; }, loadingBack, drawEndBack, zap, lvImgs: () => Object.fromEntries(Object.entries(LVIMG).map(([k, i]) => [k, i.naturalWidth])), get DECO() { return DECO; }, fxSet: (k, v) => { if (k === 'impactT') impactT = v; else if (k === 'powerT') powerT = v; else if (k === 'shakeT') shakeT = v; }, get powerT() { return powerT; }, get shakeT() { return shakeT; }, get impactT() { return impactT; }, powerUp, peaksHit, get pwTok() { return pwTok; }, get MSH() { return MSH; }, hollowK: x => hollowK(x), get HOL() { return HOL; }, get hero() { return hero; }, setHero, HEROES, openHeroes, closeHeroes, heroLayout, heroTap, get HIMG() { return HIMG; }, get P() { return P; }, get RIFTS() { return RIFTS; }, get curDim() { return curDim; }, get stats() { return stats; }, get state() { return state; }, get EN() { return EN; }, get CIV() { return CIV; }, get TOK() { return TOK; }, get PAGES() { return PAGES; }, get ANCH() { return ANCH; }, get B() { return B; }, get camX() { return camX; }, get ptrs() { return [...ptrs.entries()]; }, roofAt: x => roofAt(x), get H() { return H; }, get W() { return W; }, newGame, endGame, HERO_NAME, VERSION, get ward() { return ward; }, get suitAcc() { return suitAcc; }, openSuit, closeSuit, suitLayout, titleLayout, endLayout, unlockAcc, curKey, AVC, ACCS, get best() { return best; }, moveDir, pickAnchor: d => pickAnchor(d), get suitModal() { return suitModal; }, resetProgress, PADL, PADR, JUMPB, SWINGB, ZAPB, setWard(w) { ward = Object.assign(ward, w); saveWard(); }, LEVELS, SEASONAL_LEVELS, ACTIVE_LV, get curLv() { return curLv; }, setLevel(i) { curLv = i; }, startLevel, toTitle, pauseGame, pauseLayout, get lvStore() { return lvStore; }, get SECTIONS() { return SECTIONS; }, get DECO() { return DECO; }, get finishX() { return finishX; }, get LVLEN() { return LVLEN; }, get LVIMG() { return LVIMG; }, get mus() { return mus; }, step: dt => step(dt), get endT() { return endT; }, get GK() { return GK; }, get VMAX() { return VMAX; }, get BOSS() { return BOSS; }, bossDamage, finalText, finalLines, startBoss, finalTap, hurt, get FXn() { return FX.length; }, consts: { RUN_R, RUN_L, GRAV, MAXV, JUMP_V, DJUMP_V, CAM_X } };
