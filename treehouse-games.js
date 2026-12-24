@@ -798,6 +798,8 @@
     if (inR(p, L.scene) && window.__treehouse) {
       const X = window.__treehouse.xf(L.scene), vx = (p.x - X.ox) / X.s, vy = (p.y - X.oy) / X.s;
       const HOT = window.__treehouse.hot();
+      // v12.15: tapping a relocated PLAY! badge launches its mini-game
+      for (const bid of ['swing', 'arcade', 'scope', 'mailbox']) { const sp = BADGE_SPOT[bid]; if (sp && playable(bid) && Math.abs(vx - sp[0]) <= 30 && Math.abs(vy - sp[1]) <= 16) { openGame(bid); return; } }
       for (const h of HOT) if (vx >= h.x && vx <= h.x + h.w && vy >= h.y && vy <= h.y + h.h) {
         if (G(h.id) && playable(h.id)) { openGame(h.id); return; }
         if (h.id === 'trophy') { TROPHY = true; SFX.page(); lively('trophy', h); return; }
@@ -858,6 +860,7 @@
     LFX.push({ id, x: h.x + h.w / 2, y: h.y + h.h / 2, t: T });
     if (LFX.length > 8) LFX.shift();
   }
+  const BADGE_SPOT = { swing: [150, 172], arcade: [150, 342], scope: [424, 262], mailbox: [112, 388] };
   function drawLively() {
     const L = treeLayout(); if (!window.__treehouse) return; const X = window.__treehouse.xf(L.scene);
     ctx.save(); ctx.beginPath(); ctx.rect(L.scene.x, L.scene.y, L.scene.w, L.scene.h); ctx.clip(); ctx.translate(X.ox, X.oy); ctx.scale(X.s, X.s);
@@ -876,7 +879,9 @@
     // PLAY! badges on mini-game props
     const HOT = window.__treehouse.hot();
     for (const h of HOT) if (G(h.id) && playable(h.id)) {
-      const bx = h.x + h.w / 2, by = h.y - 4 + Math.sin(T * 5 + h.x) * 3, k = 1 + Math.sin(T * 6 + h.x) * 0.06;
+      // v12.15: hand-placed badge spots so PLAY! never covers the prop itself
+      const SPOT = BADGE_SPOT[h.id];
+      const bx = SPOT ? SPOT[0] : h.x + h.w / 2, by = (SPOT ? SPOT[1] : h.y - 4) + Math.sin(T * 5 + h.x) * 3, k = 1 + Math.sin(T * 6 + h.x) * 0.06;
       ctx.save(); ctx.translate(bx, by); ctx.scale(k, k);
       glow(0, 0, 34, '255,230,90', 0.55);
       ctx.fillStyle = '#140818'; rr(-27, -12, 54, 26, 12); ctx.fill();
@@ -889,7 +894,12 @@
   }
   function drawPills() {
     const pills = pillLayout();
-    plain('🎮 MINI-GAMES', W / 2, pills[0].y - 9, 11, '#ffe9b0');
+    { // v12.15: label centered in the gap between the panel and the pill bar, never overlapping either
+      const L = treeLayout(), ly = pills[0].y - 15;
+      ctx.save(); ctx.font = '900 11px "Arial Black", Impact, "Helvetica Neue", sans-serif'; const tw = ctx.measureText('MINI-GAMES').width; ctx.restore();
+      ctx.strokeStyle = 'rgba(255,222,120,.45)'; ctx.lineWidth = 1.5; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(W / 2 + sd * (tw / 2 + 12), ly); ctx.lineTo(W / 2 + sd * (tw / 2 + 46), ly); ctx.stroke(); }
+      txt('★ MINI-GAMES ★', W / 2, ly, 11, '#ffe9b0');
+    }
     for (const c of pills) {
       const g = c.g, ok = playable(g.id), it = itemDef(g.id);
       ctx.fillStyle = '#140818'; rr(c.x + 2, c.y + 3, c.w, c.h, 12); ctx.fill();
@@ -936,7 +946,7 @@
   const origLayout = treeLayout;
   treeLayout = function () {
     const L = origLayout();
-    const reserve = 56;
+    const reserve = 76; // v12.15: room for the MINI-GAMES label with breathing room
     if (W >= 900) { L.panel.h -= reserve; }
     L.scene.h -= Math.min(reserve, Math.max(0, L.scene.h - 200));
     // recompute panel below scene for stacked layout
