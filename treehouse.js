@@ -77,37 +77,95 @@
   const pat = (k) => { const key = k === 'wall' ? 'wall_' + tree.style.wall : k; return ctx.createPattern(getTex(key), 'repeat'); };
 
   // ---- layout ----
+  // ---- v12.17: full-screen treehouse + slide-in menus ----
+  let thMenu = null;        // null = full-screen room, 0 = BUILD, 2 = STYLE, 1 = PETS
+  let thScroll = 0, thMaxScroll = 0;
+  let thPan = null, thPanMax = 0;
+  let safeEl = null;
+  function safeInsets() {
+    if (!safeEl) { safeEl = document.createElement('div'); safeEl.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(safeEl); }
+    const cs = getComputedStyle(safeEl), f = v => (parseFloat(v) || 0) / S;
+    return { t: f(cs.paddingTop), r: f(cs.paddingRight), b: f(cs.paddingBottom), l: f(cs.paddingLeft) };
+  }
+  const cssPx = n => n / S;
+  function viewRect() { const x = -OX / S; return { x, y: 0, w: W + 2 * OX / S, h: H }; }
   treeLayout = function () {
-    const m = MUTE(), back = { x: 8, y: 10, w: 98, h: 42 }, chip = { x: m.x - m.r - 8 - 116, y: m.y - 17, w: 116, h: 34 };
-    const wide = W >= 900, tabH = 50, tabsY = H - tabH - 10, tw = (W - 24 - 16) / 3;
-    const tabs = [0, 2, 1].map((id, i) => ({ i: id, x: 12 + i * (tw + 8), y: tabsY, w: tw, h: tabH }));
-    const top = 66, bottom = tabsY - 10;
-    let scene, px, py, pw, ph;
-    if (wide) { pw = 430; px = W - 12 - pw; scene = { x: 12, y: top, w: px - 12 - 12, h: bottom - top }; py = top; ph = bottom - top; }
-    else { const sh = Math.round(Math.min(380, Math.max(250, (bottom - top) * 0.5))); scene = { x: 12, y: top, w: W - 24, h: sh }; px = 12; py = top + sh + 8; pw = W - 24; ph = bottom - py; }
-    const cw = (pw - 8) / 2, rows = Math.ceil(TH_ALL.length / 2), ch = Math.min(70, (ph - (rows - 1) * 6) / rows);
-    const items = TH_ALL.map((it, i) => ({ it, x: px + (i % 2) * (cw + 8), y: py + Math.floor(i / 2) * (ch + 6), w: cw, h: ch }));
-    const opts = [];
-    const rh = ph / 4;
-    STY_ROWS.forEach((r, ri) => { const list = STY[r.k], n = list.length, ow = (pw - (n - 1) * 6) / n, oy = py + ri * rh + Math.min(22, rh * 0.3), oh = rh - Math.min(22, rh * 0.3) - 6; list.forEach((o, j) => opts.push({ k: r.k, o, x: px + j * (ow + 6), y: oy, w: ow, h: oh })); });
-    const labels = STY_ROWS.map((r, ri) => ({ s: r.label, x: px + 4, y: py + ri * rh + Math.min(22, rh * 0.3) * 0.55 }));
-    const pch = Math.min(wide ? 230 : 190, (ph - 8 - 48) / 2);
-    const pets = PETS.map((p, i) => ({ p, x: px + (i % 2) * (cw + 8), y: py + Math.floor(i / 2) * (pch + 8), w: cw, h: pch }));
-    const none = { x: px + pw / 2 - 110, y: py + 2 * (pch + 8) + 2, w: 220, h: 40 };
-    return { back, chip, tabs, scene, items, opts, labels, pets, none, panel: { x: px, y: py, w: pw, h: ph } };
+    const V = viewRect(), sa = safeInsets();
+    const tabH = Math.max(54, cssPx(50)), tabGap = 10;
+    const tabsY = H - sa.b - tabGap - tabH;
+    const tw = Math.min(170, (V.w - 24 - 16) / 3), totalW = tw * 3 + 16, tx0 = V.x + (V.w - totalW) / 2;
+    const tabs = [0, 2, 1].map((id, i) => ({ i: id, x: tx0 + i * (tw + 8), y: tabsY, w: tw, h: tabH }));
+    const topPad = sa.t, botLimit = tabsY - 6;
+    const availH = botLimit - topPad;
+    const tall = V.w / availH < 600 / 400 - 0.02;
+    const s = tall ? availH / 400 : Math.min(V.w / 600, availH / 400);
+    const roomW = 600 * s, roomH = 400 * s;
+    const panMax = Math.max(0, roomW - V.w);
+    if (thPan === null) thPan = panMax / 2;
+    thPan = Math.max(0, Math.min(panMax, thPan));
+    const roomX = panMax > 0 ? V.x - thPan : V.x + (V.w - roomW) / 2;
+    const roomY = topPad + (availH - roomH) / 2;
+    const scene = { x: V.x, y: 0, w: V.w, h: H, full: true };
+    const bs = Math.max(44, cssPx(44));
+    const back = { x: V.x + sa.l + 8, y: sa.t + 8, w: Math.max(92, cssPx(84)), h: bs };
+    const chip = { x: V.x + V.w - sa.r - 8 - 104, y: sa.t + 8 + (bs - 34) / 2, w: 104, h: 34 };
+    const arrow = Math.max(56, cssPx(52));
+    const menuBack = { x: V.x + sa.l + 10, y: sa.t + 8, w: arrow, h: arrow };
+    const headH = sa.t + 8 + arrow + 10;
+    const pw = Math.min(V.w - 24, 640), px = V.x + (V.w - pw) / 2;
+    const prevH = Math.min(250, Math.max(120, V.h * 0.27)), prevW = Math.min(pw, prevH * 1.5);
+    const preview = { x: V.x + (V.w - prevW) / 2, y: headH + 4, w: prevW, h: prevW / 1.5 };
+    let cy = preview.y + preview.h + 14;
+    const cw = (pw - 8) / 2, rows = Math.ceil(TH_ALL.length / 2), ch = 64;
+    const items = TH_ALL.map((it, i) => ({ it, x: px + (i % 2) * (cw + 8), y: cy + Math.floor(i / 2) * (ch + 8), w: cw, h: ch }));
+    const opts = [], labels = [];
+    const rh = 92;
+    STY_ROWS.forEach((r, ri) => { const list = STY[r.k], n = list.length, ow = (pw - (n - 1) * 6) / n, oy = cy + ri * rh + 24, oh = rh - 24 - 8; list.forEach((o, j) => opts.push({ k: r.k, o, x: px + j * (ow + 6), y: oy, w: ow, h: oh })); labels.push({ s: r.label, x: px + 4, y: cy + ri * rh + 12 }); });
+    const pch = 176;
+    const pets = PETS.map((p, i) => ({ p, x: px + (i % 2) * (cw + 8), y: cy + Math.floor(i / 2) * (pch + 10), w: cw, h: pch }));
+    const none = { x: px + pw / 2 - 110, y: cy + 2 * (pch + 10) + 4, w: 220, h: 46 };
+    let contentBottom = cy;
+    if (thMenu === 0) contentBottom = items[items.length - 1].y + ch;
+    else if (thMenu === 2) contentBottom = cy + 4 * rh;
+    else contentBottom = none.y + none.h;
+    thMaxScroll = Math.max(0, contentBottom + 18 + sa.b - H);
+    if (thScroll > thMaxScroll) thScroll = thMaxScroll;
+    if (thScroll < 0) thScroll = 0;
+    return { back, chip, tabs, scene, items, opts, labels, pets, none, panel: { x: px, y: cy, w: pw, h: contentBottom - cy }, view: V, safe: sa, menuBack, headH, preview, room: { x: roomX, y: roomY, w: roomW, h: roomH, s, panMax }, scroll: thScroll, maxScroll: thMaxScroll };
   };
 
   // ---- taps ----
   const FXS = []; // scene-space effects {x,y,t,col,txt}
   let riverHop = -9, petHappy = -9;
   const pops = { lanterns: 'GLOW ON!', swing: 'WHEEE!', flowers: 'PRETTY!', mailbox: 'MAIL CALL!', hammock: 'COZY!', scope: 'LAUNCH!', slide: 'ZOOM!', star: 'SHINE ON!', arcade: 'GAME ON!', trophy: 'CHAMP!', posters: 'HERO TIME!' };
-  function sceneXf(sc) { const s = Math.min(sc.w / 600, sc.h / 400); return { s, ox: sc.x + (sc.w - 600 * s) / 2, oy: sc.y + (sc.h - 400 * s) / 2 }; }
+  function sceneXf(sc) { if (sc && sc.full) { const R = treeLayout().room; return { s: R.s, ox: R.x, oy: R.y }; } const s = Math.min(sc.w / 600, sc.h / 400); return { s, ox: sc.x + (sc.w - 600 * s) / 2, oy: sc.y + (sc.h - 400 * s) / 2 }; }
   function spark(x, y, col, txt) { FXS.push({ x, y, t: T, col: col || '#ffe98a', txt }); if (FXS.length > 12) FXS.shift(); }
-  treeTap = function (p) {
+  function shiftR(c, dy) { return Object.assign({}, c, { y: c.y - dy }); }
+  function menuAction(p) {
+    const L = treeLayout();
+    if (inR(p, L.menuBack)) { thMenu = null; thScroll = 0; SFX.click(); return; }
+    if (p.y < L.headH) return; // header stays put; don't tap cards hidden under it
+    const q = { x: p.x, y: p.y + L.scroll };
+    if (thMenu === 0) {
+      for (const c of L.items) if (inR(q, c)) {
+        const it = c.it, owned = has(it.id);
+        if (owned) { SFX.page(); spark(300, 250, '#ffe14a', pops[it.id] || 'NICE!'); return; }
+        if (ward.tokens < it.c) { SFX.whoops(); treeToast('Need ' + (it.c - ward.tokens) + ' more spider tokens!'); return; }
+        ward.tokens -= it.c; (it.bonus ? tree.bonus : tree.own).push(it.id); saveWard(); saveTree(); SFX.page(); starBurst(L.preview.x + L.preview.w / 2, L.preview.y + L.preview.h / 2 - L.scroll);
+        const u = it.bonus ? null : treeUnlockCheck(); treeToast(u ? 'NEW COSTUME UNLOCKED: ' + accById(u).name.toUpperCase() + '!' : 'Built: ' + it.name + '!'); return;
+      }
+    } else if (thMenu === 2) {
+      for (const c of L.opts) if (inR(q, c)) { tree.style[c.k] = c.o.id; saveTree(); SFX.token(); treeToast(c.o.name + '!'); return; }
+    } else {
+      for (const c of L.pets) if (inR(q, c)) { tree.pet = c.p.id; saveTree(); petReset(); SFX.heart(); starBurst(c.x + c.w / 2, c.y + c.h / 2 - L.scroll); treeToast(c.p.name + ' will follow River!'); return; }
+      if (inR(q, L.none)) { tree.pet = ''; saveTree(); petReset(); SFX.click(); treeToast('No pet selected'); }
+    }
+  }
+  function roomTapNow(p) {
     const L = treeLayout();
     if (inR(p, L.back)) { closeTree(); return; }
-    for (const t of L.tabs) if (inR(p, t)) { if (treeTab !== t.i) { treeTab = t.i; SFX.click(); } return; }
-    if (inR(p, L.scene)) {
+    for (const t of L.tabs) if (inR(p, t)) { thMenu = t.i; treeTab = t.i; thScroll = 0; SFX.click(); return; }
+    {
       const X = sceneXf(L.scene), vx = (p.x - X.ox) / X.s, vy = (p.y - X.oy) / X.s;
       for (const h of HOT) if (vx >= h.x && vx <= h.x + h.w && vy >= h.y && vy <= h.y + h.h) {
         if (h.id === 'river') { riverHop = T; SFX.jump(); spark(h.x + h.w / 2, h.y, '#7dff8a', 'THWIP!'); }
@@ -118,21 +176,62 @@
       }
       SFX.click(); spark(vx, vy, '#ffffff', ''); return;
     }
-    if (treeTab === 0) {
-      for (const c of L.items) if (inR(p, c)) {
-        const it = c.it, owned = has(it.id);
-        if (owned) { SFX.page(); spark(300, 250, '#ffe14a', pops[it.id] || 'NICE!'); return; }
-        if (ward.tokens < it.c) { SFX.whoops(); treeToast('Need ' + (it.c - ward.tokens) + ' more spider tokens!'); return; }
-        ward.tokens -= it.c; (it.bonus ? tree.bonus : tree.own).push(it.id); saveWard(); saveTree(); SFX.page(); starBurst(L.scene.x + L.scene.w / 2, L.scene.y + L.scene.h / 2);
-        const u = it.bonus ? null : treeUnlockCheck(); treeToast(u ? 'NEW COSTUME UNLOCKED: ' + accById(u).name.toUpperCase() + '!' : 'Built: ' + it.name + '!'); return;
-      }
-    } else if (treeTab === 2) {
-      for (const c of L.opts) if (inR(p, c)) { tree.style[c.k] = c.o.id; saveTree(); SFX.token(); treeToast(c.o.name + '!'); return; }
-    } else {
-      for (const c of L.pets) if (inR(p, c)) { tree.pet = c.p.id; saveTree(); petReset(); SFX.heart(); starBurst(c.x + c.w / 2, c.y + c.h / 2); treeToast(c.p.name + ' will follow River!'); return; }
-      if (inR(p, L.none)) { tree.pet = ''; saveTree(); petReset(); SFX.click(); treeToast('No pet selected'); }
-    }
+  }
+  treeTap = function (p) {
+    if (thMenu !== null) { menuPending = { p, moved: false }; return; }
+    const L = treeLayout();
+    if (L.room.panMax > 0 && roomDrag && !inR(p, L.back) && !L.tabs.some(t => inR(p, t))) { roomPending = p; return; }
+    roomTapNow(p);
   };
+  // room panning on tall screens: drag sideways to see the whole room; a drag never counts as a tap
+  let roomDrag = null, roomPending = null, roomWasPan = false;
+  const roomPannable = () => state === 'tree' && thMenu === null && !(window.__tg && window.__tg.mg) && treeLayout().room.panMax > 0;
+  cv.addEventListener('pointerdown', e => {
+    if (!roomPannable()) { roomDrag = null; return; }
+    const p = toLocal(e.clientX, e.clientY);
+    roomWasPan = false; roomDrag = { x: p.x, y: p.y, pan: thPan || 0, moved: false };
+  }, true);
+  cv.addEventListener('pointermove', e => {
+    if (!roomDrag || state !== 'tree' || thMenu !== null) return;
+    const p = toLocal(e.clientX, e.clientY), dx = p.x - roomDrag.x;
+    if (Math.abs(dx) > 6 || Math.abs(p.y - roomDrag.y) > 6) roomDrag.moved = true;
+    if (roomDrag.moved) { roomWasPan = true; const L = treeLayout(); thPan = Math.max(0, Math.min(L.room.panMax, roomDrag.pan - dx)); }
+  });
+  const endRoomPointer = e => {
+    if (!roomDrag) return;
+    if (roomDrag.moved) roomWasPan = true;
+    roomDrag = null; roomPending = null;
+  };
+  cv.addEventListener('pointerup', endRoomPointer);
+  cv.addEventListener('pointercancel', endRoomPointer);
+
+  // menu scrolling + tap-on-release so a drag never buys or changes anything
+  let menuPending = null, dragStart = null;
+  cv.addEventListener('pointermove', e => {
+    if (state !== 'tree' || thMenu === null || !dragStart) return;
+    const p = toLocal(e.clientX, e.clientY);
+    const dy = p.y - dragStart.y;
+    if (Math.abs(dy) > 6 || Math.abs(p.x - dragStart.x) > 6) { dragStart.moved = true; if (menuPending) menuPending.moved = true; }
+    if (dragStart.moved) { thScroll = Math.max(0, Math.min(thMaxScroll, dragStart.scroll - dy)); }
+  });
+  const endMenuPointer = e => {
+    if (state !== 'tree' || thMenu === null) { dragStart = null; menuPending = null; return; }
+    const pend = menuPending; dragStart = null; menuPending = null;
+    if (pend && !pend.moved && e.type !== 'pointercancel') menuAction(pend.p);
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (state !== 'tree' || thMenu === null) return;
+    const p = toLocal(e.clientX, e.clientY);
+    dragStart = { x: p.x, y: p.y, scroll: thScroll, moved: false };
+  }, true);
+  cv.addEventListener('pointerup', endMenuPointer);
+  cv.addEventListener('pointercancel', endMenuPointer);
+  cv.addEventListener('wheel', e => { if (state === 'tree' && thMenu !== null) { thScroll = Math.max(0, Math.min(thMaxScroll, thScroll + e.deltaY / S)); e.preventDefault(); } }, { passive: false });
+  addEventListener('keydown', e => {
+    if (state !== 'tree' || thMenu === null) return;
+    if (window.__tg && window.__tg.mg) return;
+    if (e.code === 'Escape' || e.code === 'Backspace') { thMenu = null; thScroll = 0; e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
 
   // ---- scene drawing (virtual 600x400) ----
   let HOT = [];
@@ -831,16 +930,16 @@
   drawTreeScene = function (sc) {
     const X = sceneXf(sc), th = tree.style.theme, wl = st('wall');
     HOT = [];
-    ctx.save(); rrect(sc.x, sc.y, sc.w, sc.h, 16); ctx.clip();
+    ctx.save(); if (sc.full) { ctx.beginPath(); ctx.rect(sc.x, sc.y, sc.w, sc.h); } else rrect(sc.x, sc.y, sc.w, sc.h, 16); ctx.clip();
     ctx.fillStyle = wl.c; ctx.fillRect(sc.x, sc.y, sc.w, sc.h);
     ctx.translate(X.ox, X.oy); ctx.scale(X.s, X.s);
     // back wall: painted planks
-    ctx.fillStyle = pat('wall'); ctx.fillRect(-200, -200, 1000, 520);
-    const wg = ctx.createLinearGradient(0, 0, 0, 320); wg.addColorStop(0, 'rgba(0,0,0,.35)'); wg.addColorStop(0.5, 'rgba(0,0,0,0)'); wg.addColorStop(1, 'rgba(0,0,0,.2)'); ctx.fillStyle = wg; ctx.fillRect(-200, -200, 1000, 520);
+    ctx.fillStyle = pat('wall'); ctx.fillRect(-3000, -3000, 6600, 6600);
+    const wg = ctx.createLinearGradient(0, 0, 0, 320); wg.addColorStop(0, 'rgba(0,0,0,.35)'); wg.addColorStop(0.5, 'rgba(0,0,0,0)'); wg.addColorStop(1, 'rgba(0,0,0,.2)'); ctx.fillStyle = wg; ctx.fillRect(-3000, -3000, 6600, 6600);
     // ceiling rafters
-    ctx.fillStyle = pat('wall'); ctx.fillRect(-200, -200, 1000, 230);
-    for (let x = -20; x < 620; x += 90) { const rg = ctx.createLinearGradient(x, 0, x + 22, 0); rg.addColorStop(0, '#5a3416'); rg.addColorStop(0.4, '#9a6232'); rg.addColorStop(1, '#4a2a10'); ctx.fillStyle = rg; ctx.fillRect(x, -10, 22, 40); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x + 22, -10, 5, 40); }
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-200, 28, 1000, 6);
+    ctx.fillStyle = pat('wall'); ctx.fillRect(-3000, -3000, 6600, 3030);
+    for (let x = -3020; x < 3620; x += 90) { const rg = ctx.createLinearGradient(x, 0, x + 22, 0); rg.addColorStop(0, '#5a3416'); rg.addColorStop(0.4, '#9a6232'); rg.addColorStop(1, '#4a2a10'); ctx.fillStyle = rg; ctx.fillRect(x, -10, 22, 40); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x + 22, -10, 5, 40); }
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-3000, 28, 6600, 6);
     // big arched window
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)';
     ctx.fillStyle = '#000'; archPath(0); ctx.save(); archPath(-14); ctx.clip(); windowView(th);
@@ -859,12 +958,12 @@
     const sg = ctx.createLinearGradient(0, 244, 0, 262); sg.addColorStop(0, '#c8905a'); sg.addColorStop(1, '#6e3f1a'); ctx.fillStyle = sg; ctx.strokeStyle = '#3a200c'; ctx.lineWidth = 2.5; rrect(170, 244, 260, 16, 3); ctx.fill(); ctx.stroke();
     if (has('flowers')) { drawFlowers(); HOT.push({ id: 'flowers', x: 204, y: 222, w: 192, h: 42 }); }
     // floor with perspective planks
-    ctx.save(); ctx.beginPath(); ctx.rect(-200, 318, 1000, 300); ctx.clip();
-    ctx.fillStyle = pat('floor'); ctx.fillRect(-200, 318, 1000, 300);
-    const fg = ctx.createLinearGradient(0, 318, 0, 400); fg.addColorStop(0, 'rgba(0,0,0,.45)'); fg.addColorStop(0.25, 'rgba(0,0,0,.05)'); fg.addColorStop(1, 'rgba(255,220,160,.08)'); ctx.fillStyle = fg; ctx.fillRect(-200, 318, 1000, 300);
+    ctx.save(); ctx.beginPath(); ctx.rect(-3000, 318, 6600, 3600); ctx.clip();
+    ctx.fillStyle = pat('floor'); ctx.fillRect(-3000, 318, 6600, 3600);
+    const fg = ctx.createLinearGradient(0, 318, 0, 400); fg.addColorStop(0, 'rgba(0,0,0,.45)'); fg.addColorStop(0.25, 'rgba(0,0,0,.05)'); fg.addColorStop(1, 'rgba(255,220,160,.08)'); ctx.fillStyle = fg; ctx.fillRect(-3000, 318, 6600, 3600);
     ctx.restore();
     // baseboard
-    const bg = ctx.createLinearGradient(0, 306, 0, 320); bg.addColorStop(0, '#a8703a'); bg.addColorStop(1, '#5a3416'); ctx.fillStyle = bg; ctx.fillRect(-200, 306, 1000, 14); ctx.fillStyle = 'rgba(255,220,170,.35)'; ctx.fillRect(-200, 306, 1000, 2); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(-200, 318, 1000, 3);
+    const bg = ctx.createLinearGradient(0, 306, 0, 320); bg.addColorStop(0, '#a8703a'); bg.addColorStop(1, '#5a3416'); ctx.fillStyle = bg; ctx.fillRect(-3000, 306, 6600, 14); ctx.fillStyle = 'rgba(255,220,170,.35)'; ctx.fillRect(-3000, 306, 6600, 2); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(-3000, 318, 6600, 3);
     drawThemeDecor(th);
     if (has('trophy')) { drawTrophy(); HOT.push({ id: 'trophy', x: 512, y: 186, w: 72, h: 40 }); }
     drawRug();
@@ -924,14 +1023,14 @@
     drawBranches(th);
     if (!has('star')) drawTitleSign();
     // v12.15: ambient corner shadows for a cozy, lived-in fort
-    for (const [cx, cy] of [[-200, 400], [800, 400], [-200, -200], [800, -200]]) { const cg = ctx.createRadialGradient(cx < 0 ? 0 : 600, cy < 0 ? 0 : 400, 10, cx < 0 ? 0 : 600, cy < 0 ? 0 : 400, 190); cg.addColorStop(0, 'rgba(20,8,4,.32)'); cg.addColorStop(1, 'rgba(20,8,4,0)'); ctx.fillStyle = cg; ctx.fillRect(-200, -200, 1000, 800); }
+    for (const [cx, cy] of [[-200, 400], [800, 400], [-200, -200], [800, -200]]) { const cg = ctx.createRadialGradient(cx < 0 ? 0 : 600, cy < 0 ? 0 : 400, 10, cx < 0 ? 0 : 600, cy < 0 ? 0 : 400, 190); cg.addColorStop(0, 'rgba(20,8,4,.32)'); cg.addColorStop(1, 'rgba(20,8,4,0)'); ctx.fillStyle = cg; ctx.fillRect(-3000, -3000, 6600, 6600); }
     // grain overlay + vignette
-    ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = ctx.createPattern(getTex('grain'), 'repeat'); ctx.fillRect(-200, -200, 1000, 800); ctx.restore();
-    const vg = ctx.createRadialGradient(300, 210, 180, 300, 210, 420); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,4,16,.5)'); ctx.fillStyle = vg; ctx.fillRect(-200, -200, 1000, 800);
+    ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = ctx.createPattern(getTex('grain'), 'repeat'); ctx.fillRect(-3000, -3000, 6600, 6600); ctx.restore();
+    const vg = ctx.createRadialGradient(300, 210, 180, 300, 210, 420); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,4,16,.5)'); ctx.fillStyle = vg; ctx.fillRect(-3000, -3000, 6600, 6600);
     // tap effects
     for (const f of FXS) { const age = T - f.t; if (age > 1.3) continue; const a = 1 - age / 1.3; ctx.save(); ctx.globalAlpha = a; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + age * 2, d = 8 + age * 40; star(f.x + Math.cos(an) * d, f.y + Math.sin(an) * d - age * 10, 4 * a + 1, i % 2 ? f.col : '#ffffff', an); } if (f.txt) { const yy = f.y - 18 - age * 30; ctx.font = 'bold 20px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = '#140818'; ctx.strokeText(f.txt, f.x, yy); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, yy); } ctx.restore(); }
     ctx.restore();
-    ctx.lineWidth = 4; ctx.strokeStyle = '#140818'; rrect(sc.x, sc.y, sc.w, sc.h, 16); ctx.stroke();
+    if (!sc.full) { ctx.lineWidth = 4; ctx.strokeStyle = '#140818'; rrect(sc.x, sc.y, sc.w, sc.h, 16); ctx.stroke(); }
   };
 
   // ---- UI ----
@@ -1048,25 +1147,30 @@
     ctx.restore();
   }
 
-  drawTree = function () {
-    camX += 1; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b0b3a'); g.addColorStop(1, '#3a1a5e'); ctx.fillStyle = g; ctx.fillRect(-OX / S, 0, W + 2 * OX / S, H);
-    const L = treeLayout();
-    { // v12.15: carved wooden title plaque
-      const x0 = L.back.x + L.back.w + 5, x1 = L.chip.x - 5, cx = (x0 + x1) / 2, ww = Math.max(44, x1 - x0);
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; rrect(x0 + 2, 12, ww, 42, 9); ctx.fill();
-      const pg = ctx.createLinearGradient(0, 8, 0, 52); pg.addColorStop(0, '#d8a25e'); pg.addColorStop(0.45, '#a86c34'); pg.addColorStop(1, '#643a18');
-      ctx.fillStyle = pg; rrect(x0, 9, ww, 42, 9); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffde3b'; ctx.stroke();
-      ctx.save(); rrect(x0, 9, ww, 42, 9); ctx.clip(); ctx.strokeStyle = 'rgba(60,28,8,.30)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x0 + 3, 15 + k * 9); ctx.quadraticCurveTo(cx, 17 + k * 9, x1 - 3, 15 + k * 9); ctx.stroke(); } ctx.fillStyle = 'rgba(255,230,180,.28)'; ctx.fillRect(x0, 10, ww, 2); ctx.restore();
-      ctx.fillStyle = '#3a2410'; for (const px of [x0 + 6, x1 - 6]) { ctx.beginPath(); ctx.arc(px, 30, 1.6, 0, 7); ctx.fill(); }
-      fitComic("RIVER'S", cx, 22, ww - 16, 14, '#fff6d0', 0);
-      fitComic('TREEHOUSE', cx, 39, ww - 16, 14, '#ffd978', 0);
-    }
-    ctx.fillStyle = 'rgba(20,8,24,.75)'; rrect(L.chip.x, L.chip.y, L.chip.w, L.chip.h, 12); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffde3b'; ctx.stroke(); comicText('TOKENS ' + ward.tokens, L.chip.x + L.chip.w / 2, L.chip.y + L.chip.h / 2 + 1, 14, '#ffde3b', 0);
-    drawTreeScene(L.scene);
+  function drawTabs(L) {
     const names = { 0: 'BUILD', 2: 'STYLE', 1: 'PETS' };
-    for (const t of L.tabs) { const on = treeTab === t.i; btn(t, on ? '#2fbf4a' : '#5a3a8a', on ? '#ffde3b' : '#140818'); comicText(names[t.i], t.x + t.w / 2, t.y + t.h / 2 + 1, 18, '#ffffff', 0); }
-    if (treeTab === 0) {
-      for (const c of L.items) {
+    for (const t of L.tabs) { btn(t, '#5a3a8a', '#140818'); comicText(names[t.i], t.x + t.w / 2, t.y + t.h / 2 + 1, 18, '#ffffff', 0); }
+  }
+  function drawTokenChip(L) {
+    const m = MUTE();
+    let c = L.chip;
+    if (c.x + c.w > m.x - m.r - 6 && c.x < m.x + m.r + 6) c = Object.assign({}, c, { x: m.x - m.r - 8 - c.w });
+    ctx.fillStyle = 'rgba(20,8,24,.72)'; rrect(c.x, c.y, c.w, c.h, 12); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffde3b'; ctx.stroke(); comicText('TOKENS ' + ward.tokens, c.x + c.w / 2, c.y + c.h / 2 + 1, 14, '#ffde3b', 0);
+    return c;
+  }
+  function drawMenuArrow(r) {
+    ctx.fillStyle = '#140818'; rrect(r.x + 3, r.y + 4, r.w, r.h, 16); ctx.fill();
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, '#ffc04a'); g.addColorStop(1, '#f08a12');
+    ctx.fillStyle = g; rrect(r.x, r.y, r.w, r.h, 16); ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#140818'; ctx.stroke();
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = r.w / 56;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#140818'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 15 * k, cy); ctx.lineTo(cx + 2 * k, cy - 15 * k); ctx.lineTo(cx + 2 * k, cy - 6 * k); ctx.lineTo(cx + 16 * k, cy - 6 * k); ctx.lineTo(cx + 16 * k, cy + 6 * k); ctx.lineTo(cx + 2 * k, cy + 6 * k); ctx.lineTo(cx + 2 * k, cy + 15 * k); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  function drawMenuCards(L) {
+    const dy = L.scroll;
+    if (thMenu === 0) {
+      for (const c0 of L.items) {
+        const c = shiftR(c0, dy);
         const own = has(c.it.id), ok2 = ward.tokens >= c.it.c, ic = Math.min(18, c.h * 0.34);
         btn(c, own ? '#2fa84a' : ok2 ? '#ff9f1c' : '#4a3a6a', own ? '#7dff8a' : '#140818');
         miniIcon(c.it, c.x + ic + 6, c.y + c.h / 2, Math.min(1, c.h / 52));
@@ -1074,10 +1178,11 @@
         fitComic(c.it.name.toUpperCase(), tx + tw2 / 2, c.y + c.h * 0.34, tw2, 13, '#ffffff');
         comicText(own ? '✓ BUILT · TAP!' : c.it.c + ' TOKENS' + (c.it.bonus ? ' · BONUS' : ''), tx + tw2 / 2, c.y + c.h * 0.72, 12, own ? '#d8ffd8' : ok2 ? '#fff6d0' : '#d8ccf8', 0);
       }
-    } else if (treeTab === 2) {
+    } else if (thMenu === 2) {
       ctx.font = 'bold 12px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      for (const l of L.labels) { ctx.fillStyle = '#ffde3b'; ctx.fillText(l.s, l.x, l.y); }
-      for (const c of L.opts) {
+      for (const l0 of L.labels) { ctx.fillStyle = '#ffde3b'; ctx.fillText(l0.s, l0.x, l0.y - dy); }
+      for (const c0 of L.opts) {
+        const c = shiftR(c0, dy);
         const on = tree.style[c.k] === c.o.id;
         btn(c, on ? '#2f7fd8' : '#4a3470', on ? '#ffde3b' : '#140818', on ? 4 : 3);
         optPreview(c);
@@ -1085,7 +1190,8 @@
         if (on) { ctx.fillStyle = '#7dff8a'; ctx.beginPath(); ctx.arc(c.x + c.w - 9, c.y + 9, 8, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#140818'; ctx.stroke(); comicText('✓', c.x + c.w - 9, c.y + 10, 10, '#140818', 0); }
       }
     } else {
-      for (const c of L.pets) {
+      for (const c0 of L.pets) {
+        const c = shiftR(c0, dy);
         const sel = tree.pet === c.p.id, y = c.y + (sel ? Math.sin(T * 6) * 1.2 : 0), im = LI(c.p.img);
         ctx.fillStyle = '#140818'; rrect(c.x + 4, y + 5, c.w, c.h, 14); ctx.fill(); const gg = ctx.createLinearGradient(0, y, 0, y + c.h); gg.addColorStop(0, c.p.col); gg.addColorStop(1, '#3a2468'); ctx.fillStyle = gg; rrect(c.x, y, c.w, c.h, 14); ctx.fill(); ctx.lineWidth = sel ? 6 : 4; ctx.strokeStyle = sel ? '#ffffff' : '#140818'; ctx.stroke();
         if (im) drawImgH(im, c.x + c.w / 2, y + c.h * 0.33 + Math.sin(T * 4 + c.x) * 3, c.h * 0.42);
@@ -1093,10 +1199,71 @@
         ctx.font = 'bold 10px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#140818'; ctx.fillText(c.p.info, c.x + c.w / 2, y + c.h * 0.84, c.w - 12);
         const by = y + c.h - 14; ctx.fillStyle = sel ? '#7dff8a' : '#ffde3b'; rrect(c.x + 10, by - 9, c.w - 20, 18, 8); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#140818'; ctx.stroke(); comicText(sel ? '✓ FOLLOWING' : 'PICK ME!', c.x + c.w / 2, by, 11, '#140818', 0);
       }
-      if (L.none.y + L.none.h < L.tabs[0].y) smallBtn(L.none, tree.pet ? 'NO PET' : '✓ NO PET', tree.pet ? '#8a4bd8' : '#2fbf4a');
+      smallBtn(shiftR(L.none, dy), tree.pet ? 'NO PET' : '✓ NO PET', tree.pet ? '#8a4bd8' : '#2fbf4a');
     }
-    if (T - treeMsg.t < 2.6) { const a = Math.min(1, (2.6 - (T - treeMsg.t)) * 2); ctx.globalAlpha = a; ctx.fillStyle = '#140818'; rrect(L.scene.x + L.scene.w / 2 - 160, L.scene.y + L.scene.h - 54, 320, 44, 12); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffde3b'; ctx.stroke(); fitComic(treeMsg.s, L.scene.x + L.scene.w / 2, L.scene.y + L.scene.h - 32, 300, 15, '#ffffff', 0); ctx.globalAlpha = 1; }
-    smallBtn(L.back, '◀ BACK', '#ff9f1c'); drawMute();
+  }
+  function drawScrollBar(L) {
+    if (L.maxScroll <= 0) return;
+    const V = L.view, top = L.headH + 6, h = H - top - 10 - L.safe.b, k = h / (h + L.maxScroll), bh = Math.max(30, h * k), by = top + (h - bh) * (L.scroll / L.maxScroll);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rrect(V.x + V.w - 7, top, 4, h, 2); ctx.fill();
+    ctx.fillStyle = '#ffde3b'; rrect(V.x + V.w - 7, by, 4, bh, 2); ctx.fill();
+  }
+  drawTree = function () {
+    camX += 1;
+    const L = treeLayout();
+    if (thMenu === null) {
+      drawTreeScene(L.scene);
+      // soft shade behind the bottom buttons so the labels stay easy to read
+      const sy = L.tabs[0].y - 26, sg = ctx.createLinearGradient(0, sy, 0, H); sg.addColorStop(0, 'rgba(20,8,30,0)'); sg.addColorStop(1, 'rgba(20,8,30,.55)');
+      ctx.fillStyle = sg; ctx.fillRect(L.view.x, sy, L.view.w, H - sy);
+      if (L.room.panMax > 0) {
+        const cy = L.room.y + L.room.h * 0.5, V = L.view;
+        const hint = (x, dir, show) => {
+          if (!show) return;
+          ctx.save(); ctx.globalAlpha = 0.85;
+          ctx.fillStyle = 'rgba(20,8,24,.62)'; ctx.beginPath(); ctx.arc(x, cy, 18, 0, 7); ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffde3b'; ctx.stroke();
+          ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.moveTo(x + dir * 7, cy); ctx.lineTo(x - dir * 5, cy - 9); ctx.lineTo(x - dir * 5, cy + 9); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        };
+        hint(V.x + 22, -1, thPan > 4);
+        hint(V.x + V.w - 22, 1, thPan < L.room.panMax - 4);
+        const label = 'DRAG TO LOOK AROUND';
+        ctx.font = 'bold 12px "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(label).width + 18;
+        ctx.fillStyle = 'rgba(20,8,24,.55)'; rrect(V.x + V.w / 2 - tw / 2, L.tabs[0].y - 28, tw, 20, 10); ctx.fill();
+        ctx.fillStyle = '#fff6d0'; ctx.fillText(label, V.x + V.w / 2, L.tabs[0].y - 18);
+      }
+      drawTabs(L);
+      drawTokenChip(L);
+      smallBtn(L.back, '◀ BACK', '#ff9f1c'); drawMute();
+      if (T - treeMsg.t < 2.6) drawTreeToast(L, L.tabs[0].y - 34);
+      return;
+    }
+    // ---- menu ----
+    const V = L.view;
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1250'); g.addColorStop(1, '#3a1a5e'); ctx.fillStyle = g; ctx.fillRect(V.x, 0, V.w, H);
+    ctx.save(); ctx.beginPath(); ctx.rect(V.x, L.headH, V.w, H - L.headH); ctx.clip();
+    ctx.save(); ctx.translate(0, -L.scroll);
+    drawTreeScene(L.preview);
+    ctx.restore();
+    drawMenuCards(L);
+    ctx.restore();
+    // header
+    const hg = ctx.createLinearGradient(0, 0, 0, L.headH); hg.addColorStop(0, '#3a1d66'); hg.addColorStop(1, '#2a1250');
+    ctx.fillStyle = hg; ctx.fillRect(V.x, 0, V.w, L.headH);
+    ctx.fillStyle = 'rgba(255,222,120,.55)'; ctx.fillRect(V.x, L.headH - 2, V.w, 2);
+    drawMenuArrow(L.menuBack);
+    const names = { 0: 'BUILD', 2: 'STYLE', 1: 'PETS' };
+    const hx0 = L.menuBack.x + L.menuBack.w + 10, chip = drawTokenChip(L), hx1 = chip.x - 10;
+    fitComic(names[thMenu], (hx0 + hx1) / 2, L.menuBack.y + L.menuBack.h / 2, Math.max(40, hx1 - hx0), 26, '#ffd978', 0);
+    drawScrollBar(L);
+    drawMute();
+    if (T - treeMsg.t < 2.6) drawTreeToast(L, H - L.safe.b - 60);
   };
-  window.__treehouse = { STY, TH_BONUS, layout: () => treeLayout(), hot: () => HOT, xf: sc => sceneXf(sc) };
+  function drawTreeToast(L, y) {
+    const a = Math.min(1, (2.6 - (T - treeMsg.t)) * 2), V = L.view, w = Math.min(340, V.w - 24);
+    ctx.globalAlpha = a; ctx.fillStyle = '#140818'; rrect(V.x + V.w / 2 - w / 2, y - 22, w, 44, 12); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffde3b'; ctx.stroke(); fitComic(treeMsg.s, V.x + V.w / 2, y, w - 20, 15, '#ffffff', 0); ctx.globalAlpha = 1;
+  }
+  window.__treehouse = { STY, TH_BONUS, layout: () => treeLayout(), hot: () => HOT, xf: sc => sceneXf(sc), menu: () => thMenu, panned: () => !!(roomDrag && roomDrag.moved) || !!roomWasPan, setMenu: m => { thMenu = m; thScroll = 0; }, scroll: () => ({ y: thScroll, max: thMaxScroll }), resetPan: () => { thPan = null; } };
 })();

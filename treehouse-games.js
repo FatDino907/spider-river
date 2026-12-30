@@ -1105,14 +1105,25 @@
   }
   function mgMove(p, id) { if (MG && MG.id === 'arcade' && MG.phase === 'play' && dragId === id) A.tx = clamp(p.x, 30, W - 30); }
   const origTreeTap = treeTap;
+  let mgPending = null;
   treeTap = function (p) {
+    if (!MG) {
+      const Lp = treeLayout();
+      if (Lp.room && Lp.room.panMax > 0 && window.__treehouse.menu() === null && !GAMES_OPEN) { mgPending = p; return; }
+    }
+    gamesTapNow(p);
+  };
+  function gamesTapNow(p) {
     if (MG) { mgDown(p, 'tap'); return; }
     if (TROPHY) { TROPHY = false; SFX.click(); return; }
-    // mini-game pill bar
-    for (const c of pillLayout()) if (inR(p, c)) { pillTap(c.g); return; }
+    const menu = window.__treehouse && window.__treehouse.menu ? window.__treehouse.menu() : null;
+    if (menu !== null) return origTreeTap(p);
+    if (GAMES_OPEN) { for (const c of pillLayout()) if (inR(p, c)) { GAMES_OPEN = false; pillTap(c.g); return; } if (inR(p, gamesCloseRect())) GAMES_OPEN = false; else GAMES_OPEN = false; SFX.click(); return; }
+    if (inR(p, gamesBtnRect())) { GAMES_OPEN = true; SFX.click(); return; }
     // tapping mini-game props in the scene launches them
     const L = treeLayout();
-    if (inR(p, L.scene) && window.__treehouse) {
+    const onUi = inR(p, L.back) || L.tabs.some(t => inR(p, t)) || inR(p, gamesBtnRect());
+    if (!onUi && window.__treehouse) {
       const X = window.__treehouse.xf(L.scene), vx = (p.x - X.ox) / X.s, vy = (p.y - X.oy) / X.s;
       const HOT = window.__treehouse.hot();
       // v12.15: tapping a relocated PLAY! badge launches its mini-game
@@ -1129,6 +1140,14 @@
   cv.addEventListener('pointerdown', e => { if (state === 'tree' && MG) { /* handled via treeTap */ } }, true);
   cv.addEventListener('pointermove', e => { if (state === 'tree' && MG) { mgMove(toLocal(e.clientX, e.clientY), 'tap'); } });
   const endDrag = () => { dragId = null; };
+  cv.addEventListener('pointerup', e => {
+    if (!mgPending) return;
+    const p = mgPending; mgPending = null;
+    const moved = window.__treehouse.panned && window.__treehouse.panned();
+    if (moved || state !== 'tree') return;
+    gamesTapNow(p);
+  });
+  cv.addEventListener('pointercancel', () => { mgPending = null; });
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
   // real pointer ids for drag: capture on pointerdown (treeTap doesn't get the id), so track last pointer
   let lastPid = null;
@@ -1155,9 +1174,20 @@
   treeTap = function (p) { if (MG) { mgDown(p, lastPid); return; } tappedTree(p); };
 
   // ---------- pill bar + badges ----------
+  let GAMES_OPEN = false;
+  function gamesBtnRect() {
+    const L = treeLayout(), V = L.view || { x: 0, w: W }, sa = L.safe || { t: 0, l: 0 };
+    const h = Math.max(40, 40 / S), w = Math.max(100, 96 / S);
+    const bx = L.back ? L.back.x : V.x + 8, by = L.back ? L.back.y + L.back.h + 8 : sa.t + 56;
+    return { x: bx, y: by, w, h };
+  }
+  function gamesCloseRect() { const b = gamesBtnRect(); return b; }
   function pillLayout() {
-    const L = treeLayout(); const y = L.tabs[0].y - 46, n = 4, gap = 6, w = (W - 24 - gap * (n - 1)) / n;
-    return GAMES.map((g, i) => ({ g, x: 12 + i * (w + gap), y, w, h: 40 }));
+    const L = treeLayout(), V = L.view || { x: 0, w: W };
+    const n = 4, gap = 8, w = Math.min(150, (Math.min(V.w, 640) - 24 - gap * (n - 1)) / n);
+    const total = w * n + gap * (n - 1), x0 = V.x + (V.w - total) / 2;
+    const h = 64, y = Math.min(H - h - 20, (L.tabs ? L.tabs[0].y : H) - h - 36);
+    return GAMES.map((g, i) => ({ g, x: x0 + i * (w + gap), y, w, h }));
   }
   function pillTap(g) {
     if (playable(g.id)) { openGame(g.id); return; }
@@ -1179,6 +1209,7 @@
   }
   const BADGE_SPOT = { swing: [150, 172], arcade: [150, 342], scope: [424, 262], mailbox: [112, 388] };
   function drawLively() {
+    if (window.__treehouse && window.__treehouse.menu && window.__treehouse.menu() !== null) return;
     const L = treeLayout(); if (!window.__treehouse) return; const X = window.__treehouse.xf(L.scene);
     ctx.save(); ctx.beginPath(); ctx.rect(L.scene.x, L.scene.y, L.scene.w, L.scene.h); ctx.clip(); ctx.translate(X.ox, X.oy); ctx.scale(X.s, X.s);
     for (const f of LFX) {
@@ -1210,33 +1241,44 @@
     ctx.restore();
   }
   function drawPills() {
-    const pills = pillLayout();
-    { // v12.15: label centered in the gap between the panel and the pill bar, never overlapping either
-      const L = treeLayout(), ly = pills[0].y - 15;
-      ctx.save(); ctx.font = '900 11px "Arial Black", Impact, "Helvetica Neue", sans-serif'; const tw = ctx.measureText('MINI-GAMES').width; ctx.restore();
-      ctx.strokeStyle = 'rgba(255,222,120,.45)'; ctx.lineWidth = 1.5; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(W / 2 + sd * (tw / 2 + 12), ly); ctx.lineTo(W / 2 + sd * (tw / 2 + 46), ly); ctx.stroke(); }
-      txt('★ MINI-GAMES ★', W / 2, ly, 11, '#ffe9b0');
+    const b = gamesBtnRect();
+    if (!GAMES_OPEN) {
+      ctx.fillStyle = '#140818'; rr(b.x + 2, b.y + 3, b.w, b.h, 14); ctx.fill();
+      const gr = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); gr.addColorStop(0, '#7a4ad0'); gr.addColorStop(1, '#4a2490'); ctx.fillStyle = gr; rr(b.x, b.y, b.w, b.h, 14); ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffde3b'; rr(b.x, b.y, b.w, b.h, 14); ctx.stroke();
+      fit('🎮 GAMES', b.x + b.w / 2, b.y + b.h / 2 + 1, b.w - 12, 15, '#ffffff');
+      return;
     }
+    const L = treeLayout(), V = L.view || { x: -OX / S, w: W + 2 * OX / S };
+    ctx.fillStyle = 'rgba(10,4,20,.55)'; ctx.fillRect(V.x, 0, V.w, H);
+    const pills = pillLayout();
+    const ly = pills[0].y - 22;
+    txt('★ MINI-GAMES ★', V.x + V.w / 2, ly, 14, '#ffe9b0');
+    plain('Tap a game, or tap anywhere else to close', V.x + V.w / 2, pills[0].y + pills[0].h + 22, 12, '#e0d0ff');
     for (const c of pills) {
       const g = c.g, ok = playable(g.id), it = itemDef(g.id);
       ctx.fillStyle = '#140818'; rr(c.x + 2, c.y + 3, c.w, c.h, 12); ctx.fill();
       const gr = ctx.createLinearGradient(0, c.y, 0, c.y + c.h); gr.addColorStop(0, ok ? g.col : '#5a5070'); gr.addColorStop(1, ok ? g.col2 : '#342c48'); ctx.fillStyle = gr; rr(c.x, c.y, c.w, c.h, 12); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(c.x + 4, c.y + 3, c.w - 8, c.h * 0.34, 8); ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = ok ? '#ffde3b' : '#140818'; rr(c.x, c.y, c.w, c.h, 12); ctx.stroke();
-      fit(g.icon + ' ' + g.short, c.x + c.w / 2, c.y + 13, c.w - 8, 11, '#ffffff');
-      if (ok) { const k = 1 + Math.sin(T * 6 + c.x) * 0.05; ctx.save(); ctx.translate(c.x + c.w / 2, c.y + 29); ctx.scale(k, k); txt('▶ PLAY', 0, 0, 11, '#9dff9d'); ctx.restore(); }
-      else txt((ward.tokens >= it.c ? 'BUILD · ' : '🔒 ') + it.c + ' TOKENS', c.x + c.w / 2, c.y + 29, 9.5, ward.tokens >= it.c ? '#ffe9a0' : '#d8ccf8');
+      fit(g.icon + ' ' + g.short, c.x + c.w / 2, c.y + 22, c.w - 8, 13, '#ffffff');
+      if (ok) { const k = 1 + Math.sin(T * 6 + c.x) * 0.05; ctx.save(); ctx.translate(c.x + c.w / 2, c.y + 46); ctx.scale(k, k); txt('▶ PLAY', 0, 0, 12, '#9dff9d'); ctx.restore(); }
+      else txt((ward.tokens >= it.c ? 'BUILD · ' : '🔒 ') + it.c + ' TOKENS', c.x + c.w / 2, c.y + 46, 10, ward.tokens >= it.c ? '#ffe9a0' : '#d8ccf8');
     }
   }
   function drawShopTags() {
-    if (treeTab !== 0) return;
-    const L = treeLayout();
-    for (const c of L.items) if (G(c.it.id)) {
+    const menu = window.__treehouse && window.__treehouse.menu ? window.__treehouse.menu() : 0;
+    if (menu !== 0) return;
+    const L = treeLayout(), dy = L.scroll || 0;
+    ctx.save(); if (L.headH) { ctx.beginPath(); ctx.rect(L.view.x, L.headH, L.view.w, H - L.headH); ctx.clip(); }
+    for (const c0 of L.items) if (G(c0.it.id)) {
+      const c = { x: c0.x, y: c0.y - dy, w: c0.w };
       const lab = 'MINI-GAME', w = 58, h = 12, x = c.x + c.w - w - 4, y = c.y - 6;
       ctx.fillStyle = '#140818'; rr(x + 1.5, y + 2, w, h, 7); ctx.fill();
       const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ff6ad8'); g.addColorStop(1, '#a020a0'); ctx.fillStyle = g; rr(x, y, w, h, 7); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
       txt('🕹 ' + lab, x + w / 2, y + h / 2 + 0.5, 8, '#fff', 'center', 0);
     }
+    ctx.restore();
   }
   function drawTrophyPanel() {
     const w = W - 32, h = Math.min(470, H - 120), x = 16, y = Math.max(64, (H - h) / 2);
@@ -1263,6 +1305,7 @@
   const origLayout = treeLayout;
   treeLayout = function () {
     const L = origLayout();
+    if (L.view) return L; // v12.17: full-screen treehouse lays itself out
     const reserve = 76; // v12.15: room for the MINI-GAMES label with breathing room
     if (W >= 900) { L.panel.h -= reserve; }
     L.scene.h -= Math.min(reserve, Math.max(0, L.scene.h - 200));
@@ -1287,14 +1330,14 @@
     origDrawTree();
     if (state !== 'tree') return;
     drawLively();
-    drawPills();
+    if (!(window.__treehouse && window.__treehouse.menu && window.__treehouse.menu() !== null)) drawPills();
     drawShopTags();
     if (TROPHY) drawTrophyPanel();
     if (MG) { drawMG(); }
   };
   // when opening treehouse, reset clock
   const origOpen = openTree;
-  openTree = function (t) { MG = null; TROPHY = false; origOpen(t); };
+  openTree = function (t) { MG = null; TROPHY = false; GAMES_OPEN = false; if (window.__treehouse && window.__treehouse.setMenu) window.__treehouse.setMenu(t === 1 ? 1 : null); if (window.__treehouse && window.__treehouse.resetPan) window.__treehouse.resetPan(); origOpen(t); };
 
   window.__tg = { open: openGame, close: closeGame, start: startRound, get mg() { return MG; }, get A() { return A; }, get SC() { return SC; }, get SW() { return SW; }, get MB() { return MB; }, pills: pillLayout, hs: () => HS, best, playable, RIDDLES, pump: swingPump, answer: mailAnswer, scopeTap, get trophy() { return TROPHY; }, lens };
 })();
